@@ -1,0 +1,1178 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>陰陽 体質チェック｜オオニシ先生の体質診断</title>
+<style>
+  :root {
+    --primary: #2D6A4F;
+    --primary-light: #52B788;
+    --primary-pale: #D8F3DC;
+    --yin: #4A6FA5;
+    --yin-pale: #E8EEFF;
+    --yang: #C0392B;
+    --yang-pale: #FEECEC;
+    --neutral: #7D6608;
+    --neutral-pale: #FEF9E7;
+    --text: #1B1B1B;
+    --text-sub: #555;
+    --bg: #F8FAF9;
+    --white: #FFFFFF;
+    --border: #C8E6C9;
+    --shadow: 0 4px 20px rgba(0,0,0,0.08);
+    --radius: 16px;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'Hiragino Sans', 'Hiragino Kaku Gothic ProN', 'Noto Sans JP', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+  }
+
+  /* ===== HEADER ===== */
+  header {
+    background: linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%);
+    color: white;
+    padding: 28px 20px 32px;
+    text-align: center;
+    position: relative;
+    overflow: hidden;
+  }
+  header::before {
+    content: '陰';
+    position: absolute;
+    left: -10px; top: 50%;
+    transform: translateY(-50%);
+    font-size: 120px;
+    opacity: 0.06;
+    font-weight: 900;
+    color: #90CAF9;
+  }
+  header::after {
+    content: '陽';
+    position: absolute;
+    right: -10px; top: 50%;
+    transform: translateY(-50%);
+    font-size: 120px;
+    opacity: 0.06;
+    font-weight: 900;
+    color: #EF9A9A;
+  }
+  .logo-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background: rgba(255,255,255,0.12);
+    border: 1px solid rgba(255,255,255,0.25);
+    border-radius: 20px;
+    padding: 4px 14px;
+    font-size: 11px;
+    margin-bottom: 14px;
+    letter-spacing: 1px;
+  }
+  header h1 {
+    font-size: 24px;
+    font-weight: 700;
+    margin-bottom: 6px;
+    letter-spacing: 0.5px;
+  }
+  .header-sub {
+    font-size: 12px;
+    opacity: 0.75;
+    line-height: 1.6;
+  }
+
+  /* ===== MAIN ===== */
+  main { max-width: 640px; margin: 0 auto; padding: 20px 16px 80px; }
+
+  /* ===== PROGRESS ===== */
+  .progress-wrap {
+    background: white;
+    border-radius: var(--radius);
+    padding: 14px 18px;
+    margin-bottom: 16px;
+    box-shadow: var(--shadow);
+  }
+  .progress-meta {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 8px;
+  }
+  .progress-label { font-size: 12px; color: var(--text-sub); }
+  .progress-count { font-size: 13px; font-weight: 700; color: var(--primary); }
+  .progress-bar {
+    background: #E8F5E9;
+    border-radius: 99px;
+    height: 6px;
+    overflow: hidden;
+  }
+  .progress-fill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--primary-light), var(--primary));
+    border-radius: 99px;
+    transition: width 0.4s cubic-bezier(0.4,0,0.2,1);
+  }
+
+  /* ===== QUESTION CARD ===== */
+  .question-card {
+    background: white;
+    border-radius: var(--radius);
+    padding: 22px 18px 18px;
+    box-shadow: var(--shadow);
+    margin-bottom: 16px;
+    animation: fadeUp 0.3s ease both;
+  }
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(14px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  .question-number {
+    font-size: 10px;
+    color: #999;
+    font-weight: 700;
+    margin-bottom: 6px;
+    letter-spacing: 1.5px;
+  }
+  .question-text {
+    font-size: 15px;
+    font-weight: 700;
+    line-height: 1.5;
+    margin-bottom: 18px;
+    color: var(--text);
+  }
+  .options-abc {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 8px;
+  }
+  .option-abc {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    padding: 12px 8px;
+    background: #F5F9F6;
+    border: 2px solid transparent;
+    border-radius: 12px;
+    cursor: pointer;
+    transition: all 0.2s;
+    font-size: 12px;
+    color: var(--text-sub);
+    text-align: center;
+    position: relative;
+  }
+  .option-abc .abc-label {
+    font-size: 18px;
+    font-weight: 800;
+    color: #ccc;
+    transition: color 0.2s;
+    line-height: 1;
+  }
+  .option-abc .abc-text {
+    font-size: 11px;
+    line-height: 1.4;
+    color: var(--text-sub);
+  }
+  .option-abc.yin { background: var(--yin-pale); }
+  .option-abc.neutral { background: #F5F5F5; }
+  .option-abc.yang { background: var(--yang-pale); }
+  .option-abc.yin:hover { border-color: var(--yin); }
+  .option-abc.neutral:hover { border-color: #999; }
+  .option-abc.yang:hover { border-color: var(--yang); }
+  .option-abc.selected.yin { border-color: var(--yin); background: #C5D8F5; }
+  .option-abc.selected.yin .abc-label { color: var(--yin); }
+  .option-abc.selected.neutral { border-color: #666; background: #E0E0E0; }
+  .option-abc.selected.neutral .abc-label { color: #333; }
+  .option-abc.selected.yang { border-color: var(--yang); background: #FFCDD2; }
+  .option-abc.selected.yang .abc-label { color: var(--yang); }
+
+  .abc-guide {
+    display: flex;
+    justify-content: center;
+    gap: 20px;
+    margin-top: 12px;
+    font-size: 10px;
+    color: #aaa;
+  }
+  .abc-guide span { display: flex; align-items: center; gap: 4px; }
+  .dot { width: 8px; height: 8px; border-radius: 50%; }
+  .dot-yin { background: var(--yin); }
+  .dot-yang { background: var(--yang); }
+  .dot-mid { background: #999; }
+
+  /* ===== NAV BUTTONS ===== */
+  .nav-buttons { display: flex; gap: 10px; }
+  .btn-back {
+    flex: 0 0 auto;
+    padding: 14px 18px;
+    background: white;
+    border: 2px solid #ddd;
+    border-radius: 12px;
+    color: var(--text-sub);
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .btn-back:hover { background: #f5f5f5; }
+  .btn-next {
+    flex: 1;
+    padding: 14px;
+    background: linear-gradient(135deg, var(--primary-light), var(--primary));
+    border: none;
+    border-radius: 12px;
+    color: white;
+    font-size: 15px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.2s;
+    box-shadow: 0 4px 12px rgba(45,106,79,0.3);
+  }
+  .btn-next:hover { transform: translateY(-1px); box-shadow: 0 6px 16px rgba(45,106,79,0.35); }
+  .btn-next:disabled { background: #ccc; box-shadow: none; cursor: not-allowed; transform: none; }
+
+  /* ===== INTRO ===== */
+  #intro { text-align: center; }
+  .intro-card {
+    background: white;
+    border-radius: var(--radius);
+    padding: 28px 20px;
+    box-shadow: var(--shadow);
+    margin-top: 8px;
+  }
+  .intro-yinyang {
+    font-size: 52px;
+    margin-bottom: 16px;
+  }
+  .intro-card h2 {
+    font-size: 20px;
+    font-weight: 700;
+    color: var(--text);
+    margin-bottom: 10px;
+  }
+  .intro-card p {
+    font-size: 13px;
+    line-height: 1.75;
+    color: var(--text-sub);
+    margin-bottom: 20px;
+    text-align: left;
+  }
+  .score-range {
+    display: grid;
+    grid-template-columns: repeat(7,1fr);
+    gap: 4px;
+    margin-bottom: 24px;
+    background: linear-gradient(90deg, #4A6FA5, #7B9FD4, #A8C0E8, #E8C86A, #E8A066, #C0604A, #8B0000);
+    border-radius: 8px;
+    padding: 2px;
+    overflow: hidden;
+  }
+  .score-range-item {
+    background: rgba(255,255,255,0.9);
+    border-radius: 5px;
+    padding: 6px 2px;
+    text-align: center;
+    font-size: 9px;
+    font-weight: 700;
+    line-height: 1.4;
+  }
+  .score-range-type { color: #333; font-size: 10px; }
+  .score-range-score { color: #666; font-size: 8px; }
+  .intro-steps {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin-bottom: 24px;
+    text-align: left;
+  }
+  .intro-step {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    background: var(--primary-pale);
+    border-radius: 10px;
+    padding: 10px 14px;
+    font-size: 13px;
+    color: var(--primary);
+    font-weight: 600;
+  }
+  .btn-start {
+    width: 100%;
+    padding: 16px;
+    background: linear-gradient(135deg, #1a1a2e, #0f3460);
+    border: none;
+    border-radius: 14px;
+    color: white;
+    font-size: 16px;
+    font-weight: 700;
+    cursor: pointer;
+    box-shadow: 0 6px 16px rgba(26,26,46,0.35);
+    transition: all 0.2s;
+    letter-spacing: 0.5px;
+  }
+  .btn-start:hover { transform: translateY(-2px); box-shadow: 0 8px 20px rgba(26,26,46,0.4); }
+
+  /* ===== LOADING ===== */
+  #loading { display: none; text-align: center; padding: 60px 20px; }
+  .loading-spinner {
+    width: 52px; height: 52px;
+    border: 4px solid #E8F5E9;
+    border-top-color: var(--primary);
+    border-radius: 50%;
+    animation: spin 0.8s linear infinite;
+    margin: 0 auto 20px;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  #loading p { font-size: 14px; color: var(--text-sub); }
+
+  /* ===== RESULT ===== */
+  #result { display: none; }
+
+  .result-hero {
+    border-radius: var(--radius);
+    padding: 30px 24px;
+    text-align: center;
+    margin-bottom: 16px;
+    color: white;
+    position: relative;
+    overflow: hidden;
+  }
+  .result-hero::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: inherit;
+    filter: brightness(0.8);
+    z-index: 0;
+  }
+  .result-hero > * { position: relative; z-index: 1; }
+  .result-kanji {
+    font-size: 72px;
+    font-weight: 900;
+    line-height: 1;
+    margin-bottom: 8px;
+    text-shadow: 0 2px 20px rgba(0,0,0,0.3);
+  }
+  .result-type-label {
+    display: inline-block;
+    background: rgba(255,255,255,0.2);
+    border: 1px solid rgba(255,255,255,0.4);
+    border-radius: 99px;
+    padding: 4px 16px;
+    font-size: 12px;
+    margin-bottom: 12px;
+    letter-spacing: 1px;
+  }
+  .result-type-name { font-size: 18px; font-weight: 700; margin-bottom: 10px; }
+  .result-score-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background: rgba(255,255,255,0.15);
+    border-radius: 99px;
+    padding: 6px 16px;
+    font-size: 14px;
+    font-weight: 700;
+  }
+
+  .result-section {
+    background: white;
+    border-radius: var(--radius);
+    padding: 20px 18px;
+    margin-bottom: 14px;
+    box-shadow: var(--shadow);
+  }
+  .section-title {
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--primary);
+    margin-bottom: 14px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding-bottom: 10px;
+    border-bottom: 1px solid #F0F4F0;
+  }
+
+  /* Features */
+  .feature-list { display: flex; flex-direction: column; gap: 8px; }
+  .feature-item {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    font-size: 13px;
+    line-height: 1.6;
+    color: var(--text-sub);
+    padding: 8px 12px;
+    background: #F8FAF9;
+    border-radius: 8px;
+  }
+  .feature-item .feat-icon { font-size: 14px; flex-shrink: 0; }
+
+  /* Disease table */
+  .disease-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .disease-col h4 {
+    font-size: 11px;
+    font-weight: 700;
+    margin-bottom: 8px;
+    color: var(--text-sub);
+    display: flex;
+    align-items: center;
+    gap: 4px;
+  }
+  .disease-tag {
+    display: inline-block;
+    background: #FEECEC;
+    color: #C0392B;
+    font-size: 11px;
+    font-weight: 600;
+    padding: 4px 10px;
+    border-radius: 99px;
+    margin: 3px 2px;
+  }
+  .disease-tag.female {
+    background: #FCE4EC;
+    color: #880E4F;
+  }
+
+  /* Food table */
+  .food-type-label {
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--text-sub);
+    margin: 12px 0 6px;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+  }
+  .food-type-label:first-child { margin-top: 0; }
+  .food-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+    margin-bottom: 4px;
+  }
+  .food-tag {
+    padding: 4px 10px;
+    border-radius: 99px;
+    font-size: 12px;
+    font-weight: 500;
+  }
+  .food-ok { background: var(--primary-pale); color: var(--primary); }
+  .food-avoid { background: var(--yang-pale); color: var(--yang); }
+  .food-caution { background: var(--neutral-pale); color: var(--neutral); }
+
+  /* Cooking method */
+  .cooking-bar {
+    display: flex;
+    gap: 4px;
+    flex-wrap: wrap;
+    align-items: center;
+  }
+  .cooking-tag {
+    padding: 5px 10px;
+    border-radius: 8px;
+    font-size: 12px;
+    font-weight: 600;
+    background: var(--primary-pale);
+    color: var(--primary);
+  }
+
+  /* Miso soup */
+  .miso-grid { display: grid; grid-template-columns: auto 1fr; gap: 6px 12px; font-size: 13px; }
+  .miso-label { font-size: 11px; font-weight: 700; color: var(--text-sub); padding-top: 2px; white-space: nowrap; }
+  .miso-val { color: var(--text); line-height: 1.5; }
+
+  /* Additive warning */
+  /* Scale bar */
+  .yin-yang-scale {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 14px 0;
+  }
+  .scale-label { font-size: 11px; font-weight: 700; white-space: nowrap; }
+  .scale-label.yin { color: var(--yin); }
+  .scale-label.yang { color: var(--yang); }
+  .scale-track {
+    flex: 1;
+    height: 10px;
+    background: linear-gradient(90deg, #4A6FA5, #7B9FD4, #A8C0E8, #E8C86A, #E8A066, #C0604A, #8B0000);
+    border-radius: 99px;
+    position: relative;
+  }
+  .scale-marker {
+    position: absolute;
+    top: 50%;
+    transform: translate(-50%, -50%);
+    width: 18px; height: 18px;
+    background: white;
+    border: 3px solid #333;
+    border-radius: 50%;
+    transition: left 1s ease;
+  }
+
+  /* Retry button */
+  .btn-retry {
+    width: 100%;
+    padding: 16px;
+    background: white;
+    border: 2px solid #1a1a2e;
+    border-radius: 14px;
+    color: #1a1a2e;
+    font-size: 15px;
+    font-weight: 700;
+    cursor: pointer;
+    margin-top: 16px;
+    transition: all 0.2s;
+  }
+  .btn-retry:hover { background: #F0F0F8; }
+
+  .truth-reader-box {
+    background: linear-gradient(135deg, #F0FFF4, #E8F5E9);
+    border: 1px solid #C8E6C9;
+    border-radius: var(--radius);
+    padding: 18px;
+    margin-bottom: 14px;
+  }
+  .truth-reader-box p {
+    font-size: 12px;
+    line-height: 1.75;
+    color: #2D6A4F;
+  }
+
+  .hidden { display: none !important; }
+
+  @media (max-width: 380px) {
+    .options-abc { grid-template-columns: 1fr 1fr 1fr; gap: 5px; }
+    .option-abc { padding: 10px 4px; }
+    .option-abc .abc-label { font-size: 15px; }
+    .option-abc .abc-text { font-size: 10px; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo-badge">☯ オオニシ先生の体質診断</div>
+  <h1>陰陽 体質チェック</h1>
+  <p class="header-sub">あなたの体は「陰」？「陽」？<br>35の質問であなたの体質タイプを診断します</p>
+</header>
+
+<main>
+
+<!-- ===== INTRO ===== -->
+<div id="intro">
+  <div class="intro-card">
+    <div class="intro-yinyang">☯️</div>
+    <h2>陰陽7タイプ 体質診断</h2>
+    <p>オオニシ先生の著書に基づく体質分類法です。東洋医学の「陰陽」の考え方をもとに、あなたの体の特徴・なりやすい病気・体に合う食材を診断します。</p>
+
+    <div class="score-range">
+      <div class="score-range-item"><div class="score-range-type" style="color:#4A6FA5">極陰</div><div class="score-range-score">35〜44</div></div>
+      <div class="score-range-item"><div class="score-range-type" style="color:#5580B0">陰</div><div class="score-range-score">45〜54</div></div>
+      <div class="score-range-item"><div class="score-range-type" style="color:#7A9EC0">やや陰</div><div class="score-range-score">55〜64</div></div>
+      <div class="score-range-item"><div class="score-range-type" style="color:#8B7355">中庸</div><div class="score-range-score">65〜74</div></div>
+      <div class="score-range-item"><div class="score-range-type" style="color:#C07040">やや陽</div><div class="score-range-score">75〜84</div></div>
+      <div class="score-range-item"><div class="score-range-type" style="color:#C04030">陽</div><div class="score-range-score">85〜94</div></div>
+      <div class="score-range-item"><div class="score-range-type" style="color:#8B0000">極陽</div><div class="score-range-score">95〜105</div></div>
+    </div>
+
+    <div class="intro-steps">
+      <div class="intro-step">🅰️ A・B・Cの3択で直感的に回答</div>
+      <div class="intro-step">📊 35問の合計点でタイプを判定</div>
+      <div class="intro-step">🍽️ あなたに合う食材・調理法をご提案</div>
+      <div class="intro-step">⚕️ なりやすい病気とアドバイスも</div>
+    </div>
+    <p style="font-size:11px;color:#aaa;margin-bottom:16px;text-align:center;">※ここ1〜2ヶ月の体調でお答えください</p>
+    <button class="btn-start" onclick="startQuiz()">診断スタート →</button>
+  </div>
+</div>
+
+<!-- ===== QUIZ ===== -->
+<div id="quiz" class="hidden">
+  <div class="progress-wrap">
+    <div class="progress-meta">
+      <span class="progress-label" id="section-label"></span>
+      <span class="progress-count" id="progress-count"></span>
+    </div>
+    <div class="progress-bar">
+      <div class="progress-fill" id="progress-fill" style="width:0%"></div>
+    </div>
+  </div>
+  <div id="question-container"></div>
+  <div class="nav-buttons">
+    <button class="btn-back" id="btn-back" onclick="prevQ()">← 戻る</button>
+    <button class="btn-next" id="btn-next" onclick="nextQ()" disabled>次へ →</button>
+  </div>
+</div>
+
+<!-- ===== LOADING ===== -->
+<div id="loading">
+  <div class="loading-spinner"></div>
+  <p>陰陽バランスを分析中...</p>
+</div>
+
+<!-- ===== RESULT ===== -->
+<div id="result"></div>
+
+</main>
+
+<script>
+// ============================================================
+// DATA: 35 QUESTIONS (from オオニシ先生著書)
+// A=1点(陰), B=2点(中), C=3点(陽)
+// ============================================================
+const questions = [
+  // 外見・身体的特徴 (Q1-17)
+  { section:"🖊 外見・身体の特徴", text:"字を書くとき、どちらですか？", a:"大きい字を書く", b:"どちらでもない", c:"小さい字を書く" },
+  { section:"🖊 外見・身体の特徴", text:"虫に刺されやすいですか？", a:"刺されやすい", b:"どちらでもない", c:"刺されにくい" },
+  { section:"🖊 外見・身体の特徴", text:"炎症（腫れ・赤み）を起こしやすいですか？", a:"起こしやすい", b:"どちらでもない", c:"起こしにくい" },
+  { section:"🖊 外見・身体の特徴", text:"傷はどのように治りますか？", a:"膿みやすい", b:"どちらでもない", c:"乾きやすい" },
+  { section:"🖊 外見・身体の特徴", text:"体形はどちらですか？", a:"まとまりがない・緩い", b:"どちらでもない", c:"締まっている" },
+  { section:"🖊 外見・身体の特徴", text:"目の大きさは？", a:"大きい", b:"どちらでもない", c:"細い" },
+  { section:"🖊 外見・身体の特徴", text:"まぶたの状態は？", a:"濡れた気味", b:"どちらでもない", c:"乾き気味" },
+  { section:"🖊 外見・身体の特徴", text:"皮膚の状態は？", a:"薄っぽい・うすい", b:"どちらでもない", c:"乾きやすい・硬め" },
+  { section:"🖊 外見・身体の特徴", text:"出血した時はどうなりますか？", a:"止まりにくい", b:"どちらでもない", c:"止まりやすい" },
+  { section:"🖊 外見・身体の特徴", text:"髪の毛の特徴は？", a:"太く黒っぽい", b:"どちらでもない", c:"細く赤みがかっている" },
+  { section:"🖊 外見・身体の特徴", text:"髪のトラブルはどちらですか？", a:"抜け毛が多い", b:"どちらでもない", c:"白髪が多い" },
+  { section:"🖊 外見・身体の特徴", text:"尿の回数は？", a:"多い", b:"どちらでもない", c:"少ない" },
+  { section:"🖊 外見・身体の特徴", text:"からだの柔軟性は？", a:"軟らかい", b:"どちらでもない", c:"硬い" },
+  { section:"🖊 外見・身体の特徴", text:"時間への意識はどちらですか？", a:"待ち合わせに遅れる", b:"どちらでもない", c:"時間より早く行く" },
+  { section:"🖊 外見・身体の特徴", text:"話し方は？", a:"ゆっくり話す", b:"どちらでもない", c:"早口である" },
+  { section:"🖊 外見・身体の特徴", text:"指の長さは？", a:"長い", b:"どちらでもない", c:"短い" },
+  { section:"🖊 外見・身体の特徴", text:"歩く速さは？", a:"遅い", b:"どちらでもない", c:"速い" },
+
+  // 性格・体調 (Q18-35)
+  { section:"💭 性格・体調・感情", text:"睡眠時間は？", a:"長い", b:"どちらでもない", c:"短い" },
+  { section:"💭 性格・体調・感情", text:"寝起きはどちらですか？", a:"寝起きが悪い", b:"どちらでもない", c:"パッと起きられる" },
+  { section:"💭 性格・体調・感情", text:"物事の片付け方は？", a:"なかなか片付かない", b:"どちらでもない", c:"何事もさっさとできる" },
+  { section:"💭 性格・体調・感情", text:"他人の話を聞けますか？", a:"じっくり聞ける", b:"どちらでもない", c:"あまり聞けない" },
+  { section:"💭 性格・体調・感情", text:"順番を待てますか？", a:"待てる", b:"どちらでもない", c:"待てない" },
+  { section:"💭 性格・体調・感情", text:"行動パターンは？", a:"ぐずぐずしがち", b:"どちらでもない", c:"テキパキしている" },
+  { section:"💭 性格・体調・感情", text:"午前中の調子は？", a:"ボーッとしていることが多い", b:"どちらでもない", c:"頭から行動できる" },
+  { section:"💭 性格・体調・感情", text:"気分の変化はどちらですか？", a:"落ち込みやすい", b:"どちらでもない", c:"はしゃぎやすい" },
+  { section:"💭 性格・体調・感情", text:"怒りやすいですか？", a:"あまり怒ることはない", b:"どちらでもない", c:"怒りやすい" },
+  { section:"💭 性格・体調・感情", text:"涙もろいですか？", a:"涙もろい", b:"どちらでもない", c:"めったに泣かない" },
+  { section:"💭 性格・体調・感情", text:"顔色はどちらですか？", a:"白い・青白い", b:"どちらでもない（ビール色）", c:"濃い・赤みがかっている" },
+  { section:"💭 性格・体調・感情", text:"唇の色は？", a:"白い・青白い", b:"どちらでもない", c:"濃い（赤・茶色）" },
+  { section:"💭 性格・体調・感情", text:"尿の色は？", a:"薄く黄色っぽい（薄い）", b:"どちらでもない（ビール色）", c:"濃く茶褐色（濃い）" },
+  { section:"💭 性格・体調・感情", text:"便の状態は？", a:"軟らかい・下痢気味", b:"どちらでもない（黄土色）", c:"硬い・便秘気味" },
+  { section:"💭 性格・体調・感情", text:"便の色は？", a:"薄い黄色・白っぽい", b:"どちらでもない", c:"濃く黒っぽい" },
+  { section:"💭 性格・体調・感情", text:"体温の感覚は？", a:"からだが冷えている", b:"どちらでもない", c:"からだが熱い・ほてりやすい" },
+  { section:"💭 性格・体調・感情", text:"声の特徴は？", a:"低く小さい声", b:"どちらでもない", c:"高く太い声" },
+  { section:"💭 性格・体調・感情", text:"スポーツは？", a:"苦手・運動しない", b:"どちらでもない", c:"よくやる・得意" },
+];
+
+// ============================================================
+// DATA: 7 TYPES (from オオニシ先生著書)
+// ============================================================
+const types = {
+  1: {
+    name: "極陰", nameReading: "きょくいん",
+    range: "35〜44点",
+    color: "#4A6FA5",
+    gradient: "linear-gradient(135deg, #1a237e, #4A6FA5)",
+    kanji: "極陰",
+    description: "貧弱して不調が多く、病気に侵されやすい状態。胃弱でひとりがちの性格。元気ややる気がなく、落ち込みやすい。からだの機能が不全で、特に消化機能が衰えているため、あらゆる栄養素が足りていない。ご飯よりお菓子を食べている人に多く見られる。菓物・砂糖・水分などの摂り過ぎが原因になりやすい。",
+    appearance: ["痩せこけて逆三角形のりんかく", "青紫の顔色", "細い・衰弱している体形", "か細く消えそうな声", "下がった目"],
+    action: "動けない",
+    emotion: "暗い・落ち込む",
+    stool: "下痢気味、白色または緑色",
+    urine: "白っぽい（薄い）",
+    diseases: ["エイズ", "感染症", "肺結核", "肺炎", "がん末期"],
+    female_diseases: ["極度の冷え", "貧血", "拒食症", "肺疾患"],
+    grains: ["（極端な陰性食品のため主食を変えることが先決）"],
+    beans: ["いんげん豆", "グリーンピース", "そら豆"],
+    nuts: ["ぎんなん"],
+    vegetables: ["なす", "トマト", "もやし", "じゃがいも", "ピーマン", "きゅうり", "きのこ類"],
+    fruits: ["バナナ", "マンゴー", "パイナップル", "パパイヤ"],
+    soy: [],
+    seaweed: ["生昆布"],
+    protein: [],
+    drinks: ["ジュース", "炭酸飲料", "コーヒー", "抹茶", "スムージー", "清涼飲料水"],
+    others: ["アイスクリーム"],
+    seasoning: ["唐辛子", "わさび", "マスタード", "スパイス（カレー粉・こしょう）", "はちみつ", "メープルシロップ", "砂糖", "トマトピュレー"],
+    oil: ["紅花油", "サフラン油"],
+    cooking: ["生食", "冷凍"],
+    miso_dashi: "しいたけだし",
+    miso_tane: "じゃがいも、なす、もやし",
+    miso_miso: "白味噌 10g",
+    advice: [
+      { icon:"🌾", text:"まず主食を白砂糖・スナック菓子から玄米・全粒穀物に変えることが最優先です。" },
+      { icon:"🔥", text:"からだを温める食材（しょうが・ねぎ・根菜）を積極的に摂り入れてください。" },
+      { icon:"💧", text:"水分・果物・甘いものの過剰摂取を控え、みそ汁・温かいスープを中心に。" },
+      { icon:"☀️", text:"日光浴と軽い運動（毎日15〜30分の散歩）で体温を上げる習慣を。" },
+    ]
+  },
+  2: {
+    name: "陰", nameReading: "いん",
+    range: "45〜54点",
+    color: "#3F6292",
+    gradient: "linear-gradient(135deg, #1565C0, #3F6292)",
+    kanji: "陰",
+    description: "からだが冷えていて、血行がよくない。精神的なストレスで体を壊しやすい状態。神経質で引っ込み思案なタイプ。社交的ではなく、内にこもって研究したい傾向が強い。なにごともこだわりが強い。体力がなく、薄かしい虚弱体質。",
+    appearance: ["うりざね形のりんかく", "青白い顔色", "痩せ形の体形", "小さく静かな声", "大きめの目"],
+    action: "引っ込みがち",
+    emotion: "恋愛的・感情的",
+    stool: "軟らかい、黄色",
+    urine: "薄い",
+    diseases: ["感染症・風邪をひきやすい", "胃腸の病気", "アレルギー", "喘息・ぜんそく", "緑内障", "神経症"],
+    female_diseases: ["鬱・ノイローゼ", "不妊症", "陰性の冷え", "胃弱", "PMS"],
+    grains: ["とうもろこし", "麦類", "粟（あわ）", "キヌア"],
+    beans: ["小豆", "大豆", "黒豆", "レンズ豆"],
+    nuts: ["ピーナッツ", "ひまわりの種"],
+    vegetables: ["もやし", "ほうれん草", "大根", "ブロッコリー", "白菜", "キャベツ", "カリフラワー", "長ねぎ", "にんにく", "しょうが", "きゅうり"],
+    fruits: ["桃", "梨", "ぶどう", "柿", "すいか", "グレープフルーツ"],
+    soy: ["豆腐", "生湯葉"],
+    seaweed: [],
+    protein: ["川魚（アユ・イワナなど）"],
+    drinks: ["ほうじ茶", "玄米茶", "麦茶"],
+    others: ["こんにゃく"],
+    seasoning: ["米酢", "バルサミコ酢", "りんご酢", "果実酢", "ハーブ＆スパイス（タイム・ローリエ・ローズマリー・セージ・ウコン）", "にんにく・しょうが", "シロップ・黒砂糖", "トマトケチャップ"],
+    oil: ["グレープシード油", "ひまわり油", "コーン油"],
+    cooking: ["湯通し", "酢漬け", "甘煮"],
+    miso_dashi: "しいたけだし（＋昆布だしを少し）",
+    miso_tane: "白菜・豆苗・ふのり",
+    miso_miso: "米味噌 5g ＋ 麦味噌 5g",
+    advice: [
+      { icon:"🫚", text:"体を温める食材（しょうが・ねぎ・にんにく）を毎食取り入れ、冷え解消を最優先に。" },
+      { icon:"🧘", text:"精神的ストレスを減らすために、1日5分の深呼吸・瞑想を習慣にしてみましょう。" },
+      { icon:"🍵", text:"冷たい飲み物・生野菜の摂り過ぎを控え、温かいほうじ茶・みそ汁を中心に。" },
+      { icon:"🚶", text:"毎日30分の軽い運動で血行を促進。特に朝の散歩が体温アップに効果的です。" },
+    ]
+  },
+  3: {
+    name: "やや陰", nameReading: "ややいん",
+    range: "55〜64点",
+    color: "#5B7FA6",
+    gradient: "linear-gradient(135deg, #1976D2, #5B7FA6)",
+    kanji: "やや陰",
+    description: "果物・甘いもの・水分が好き。お酒も好き。体内の水分が多いため、むくみやすい。疲れやすく、頑張りがきかない。人のことを忘れっぽく、やる気はあるのになかなか実行できない。前向きでセンチメンタルな傾向がある。",
+    appearance: ["しもぶくれのりんかく", "白い顔色", "やや大り気味の体形", "やや小さい声", "やや大きい目・たれ気味"],
+    action: "意欲に行動がともなわない",
+    emotion: "やや悲観的・センチメンタル",
+    stool: "やや軟らかい、やや黄色",
+    urine: "やや薄い",
+    diseases: ["風邪をひきやすい", "神経症", "甲状腺機能亢進症（バセドウ病）", "喘息", "糖尿病"],
+    female_diseases: ["腎臓病", "心臓肥大", "乳がん", "頻尿"],
+    grains: ["玄米（うるち米）"],
+    beans: ["ひよこ豆"],
+    nuts: ["くるみ", "松の実"],
+    vegetables: ["かぼちゃ", "長いも", "芽キャベツ", "れんこん"],
+    fruits: ["りんご", "みかん", "いちご", "あんず"],
+    soy: ["油揚げ", "厚揚げ", "がんもどき"],
+    seaweed: ["のり", "岩のり", "青のり", "干した昆布"],
+    protein: ["海魚", "貝類", "海老・甲殻類"],
+    drinks: ["番茶", "ルイボスティー"],
+    others: ["麩", "くず"],
+    seasoning: ["スパイス（シナモン）", "米飴", "甘酒", "麹"],
+    oil: ["オリーブ油", "米油"],
+    cooking: ["茹でる"],
+    miso_dashi: "しいたけだし（＋昆布だしを少し）",
+    miso_tane: "里いも・小松菜",
+    miso_miso: "麦味噌 5g ＋ 米味噌 5g",
+    advice: [
+      { icon:"🍬", text:"甘いもの・果物・アルコールの過剰摂取に注意。水分も摂り過ぎるとむくみが悪化します。" },
+      { icon:"🏃", text:"「やる気はあるのに動けない」を克服するため、毎日小さなことを一つ即実行する習慣を。" },
+      { icon:"🌾", text:"玄米を主食にして血糖値を安定させ、エネルギーの持続性を高めましょう。" },
+      { icon:"🌿", text:"れんこん・かぼちゃなど根菜を多く取り入れ、体の中から温める食生活に。" },
+    ]
+  },
+  4: {
+    name: "中庸", nameReading: "ちゅうよう",
+    range: "65〜74点",
+    color: "#7D6608",
+    gradient: "linear-gradient(135deg, #5D4037, #8D6E63)",
+    kanji: "中庸",
+    description: "精神的・身体的に安定してイキイキしている。あまり不調はなく、バランスがとれている状態。性格は穏やかで明るい。不平不満をいわず、信頼感を与える存在です。",
+    appearance: ["バランスのとれた卵形のりんかく", "ピンク色の顔色", "中肉中背", "声・目ともに大き過ぎず小さ過ぎない"],
+    action: "安定している",
+    emotion: "バランスがよく穏やか",
+    stool: "硬過ぎず軟らか過ぎず、黄土色",
+    urine: "ビール色",
+    diseases: ["特になし（健康な状態）"],
+    female_diseases: ["特になし"],
+    grains: ["玄米（バランスよく選択）"],
+    beans: [],
+    nuts: ["アーモンド", "栗", "かぼちゃの種", "ヘーゼルナッツ"],
+    vegetables: ["かぼちゃ", "里いも", "さつまいも", "大根", "ブロッコリー", "白菜", "キャベツ", "小松菜", "玉ねぎ"],
+    fruits: ["ベリー類（ブルーベリー・ラズベリー）", "レモン", "金柑"],
+    soy: [],
+    seaweed: ["ひじき", "あらめ", "かじめ"],
+    protein: ["海魚", "貝類"],
+    drinks: ["好みのお茶"],
+    others: [],
+    seasoning: ["くず", "昆布だし", "しいたけだし"],
+    oil: ["菜種油", "亜麻仁油", "麻の実油", "えごま油"],
+    cooking: ["蒸す", "煮る"],
+    miso_dashi: "好みのだし",
+    miso_tane: "わかめ・長ねぎ・豆腐ほかなんでもよい",
+    miso_miso: "好きな味噌",
+    advice: [
+      { icon:"✅", text:"今の良い状態を維持するために、規則正しい食生活・睡眠習慣を継続してください。" },
+      { icon:"🥗", text:"季節の旬の食材を積極的に取り入れ、食の多様性を意識することで健康を維持できます。" },
+      { icon:"🥗", text:"季節の旬の食材を積極的に取り入れ、食の多様性を意識することで健康を維持できます。" },
+      { icon:"🔬", text:"年1〜2回の健康診断を継続し、体質の変化を早期に把握する習慣を大切に。" },
+    ]
+  },
+  5: {
+    name: "やや陽", nameReading: "ややよう",
+    range: "75〜84点",
+    color: "#C07040",
+    gradient: "linear-gradient(135deg, #E65100, #C07040)",
+    kanji: "やや陽",
+    description: "子どもの頃から元気で、なんでも食べ・飲む。人の面倒見がよく、頼り甲斐があるリーダータイプ。社交的で太っ腹。中年を過ぎると、太ってきたり血圧が高いなどの問題が出てこないよう注意が必要。生活習慣病予備軍タイプ。",
+    appearance: ["丸顔・はちきれそうなりんかく", "赤みがかった顔色", "やや太っている", "やや高い声", "やや小さい目"],
+    action: "積極的・世話好き",
+    emotion: "気が大きい・おおらか",
+    stool: "やや硬い、茶色",
+    urine: "やや濃いめ",
+    diseases: ["ポリープができやすい", "糖尿病", "高血圧", "高脂血症", "動悸"],
+    female_diseases: ["高血圧", "乳がん", "肺炎"],
+    grains: ["ひえ", "黒米", "きび", "赤米"],
+    beans: [],
+    nuts: [],
+    vegetables: ["ごぼう", "にんじん", "山いも"],
+    fruits: [],
+    soy: ["凍み豆腐"],
+    seaweed: [],
+    protein: ["鶏肉", "卵", "たらこ"],
+    drinks: ["葛茶", "小豆ヤンノー", "ハブ茶"],
+    others: [],
+    seasoning: ["梅酢", "塩麹"],
+    oil: ["ごま油", "椿油"],
+    cooking: ["煮詰める", "干す", "揚げる", "炒める", "塩麹漬け"],
+    miso_dashi: "昆布だし（＋しいたけだしを少し）",
+    miso_tane: "きくいも・かぶ・かぼちゃ",
+    miso_miso: "豆味噌 5g ＋ 米味噌 5g",
+    advice: [
+      { icon:"⚠️", text:"中年以降は「生活習慣病予備軍」。甘いもの・油もの・アルコールの量を意識的に減らしましょう。" },
+      { icon:"🥦", text:"野菜（特に根菜・緑黄色野菜）を毎食必ず取り入れ、動物性食品に偏らないよう注意。" },
+      { icon:"🧂", text:"精製塩ではなく天然塩を適量使い、ミネラルバランスを保ちましょう。" },
+      { icon:"🚴", text:"週3回以上の有酸素運動（ウォーキング・自転車）で血圧・血糖値を正常範囲に保つことが重要です。" },
+    ]
+  },
+  6: {
+    name: "陽", nameReading: "よう",
+    range: "85〜94点",
+    color: "#C04030",
+    gradient: "linear-gradient(135deg, #B71C1C, #C04030)",
+    kanji: "陽",
+    description: "甘いもの・野菜はほとんど好まず、塩気のあるもの・そば・魚などが好き。そのバランスをとるために、アルコールを多飲する傾向も。男性的でスポーツマンタイプに多い。自分に厳しく人にも厳しい。仕事はきちんとしていて、なんでも早めに片付ける。",
+    appearance: ["角張ったりんかく", "赤黒い・茶色っぽい顔色", "浅黒く締まった体形", "大きい声", "やや細い目"],
+    action: "行動的・積極的",
+    emotion: "イライラしやすい・怒りっぽい",
+    stool: "硬い、濃い茶色",
+    urine: "茶色",
+    diseases: ["ポリープができやすい", "肝臓病", "甲状腺機能低下症（橋本病）", "痛風", "動脈硬化"],
+    female_diseases: ["子宮筋腫", "肝臓病", "陽性の冷え"],
+    grains: ["温かいそば（冷たいと陰になる）"],
+    beans: [],
+    nuts: ["黒ごま"],
+    vegetables: [],
+    fruits: [],
+    soy: ["浜納豆", "焼き納豆"],
+    seaweed: ["ひじき", "あらめ", "かじめ"],
+    protein: ["羊肉", "豚肉", "牛肉"],
+    drinks: ["たんぽぽ茶", "チコリティー", "三年番茶"],
+    others: [],
+    seasoning: ["しょうゆ", "味噌", "梅干し"],
+    oil: ["バター", "ラード", "ギー"],
+    cooking: ["焼く", "味噌漬け", "しょうゆ漬け"],
+    miso_dashi: "昆布だし（＋しいたけだしを少し）",
+    miso_tane: "油揚げ・大根",
+    miso_miso: "豆味噌 10g",
+    advice: [
+      { icon:"🥗", text:"野菜（特に葉物野菜・海藻）を意識的に増やし、動物性食品の偏りを緩和しましょう。" },
+      { icon:"🍺", text:"アルコールは「緩め」のため過飲しやすい。週2日の休肝日を設け、肝臓を休ませましょう。" },
+      { icon:"😤", text:"怒りやすい体質は血圧・心臓に影響します。深呼吸・瞑想で感情のコントロールを練習。" },
+      { icon:"🧘", text:"「頑張りすぎ」が体を酷使します。定期的に休息を取り、副腎・肝臓の負担を減らしましょう。" },
+    ]
+  },
+  7: {
+    name: "極陽", nameReading: "きょくよう",
+    range: "95〜105点",
+    color: "#8B0000",
+    gradient: "linear-gradient(135deg, #4A0000, #8B0000)",
+    kanji: "極陽",
+    description: "筋力も精力も旺盛でエネルギー過多。野菜はほとんど食べず肉食過多の傾向。見かけは英雄タイプだが、以外と小心者で裏表が激しいタイプ。暴力的かと思うとひどく優しくなったり、激しく独善的。多動性もある。",
+    appearance: ["ゴツゴツと野性的なりんかく・頬骨が出ている", "焦げ茶の顔色", "引き締まった体形", "うるさい", "小さく細い目"],
+    action: "切れやすい・衝動的",
+    emotion: "喜怒哀楽が激しい",
+    stool: "便秘がち、黒っぽい",
+    urine: "焦げ茶色",
+    diseases: ["がん", "肝硬変", "心臓発作"],
+    female_diseases: ["子宮・卵巣の疾患", "がん"],
+    grains: [],
+    beans: [],
+    nuts: [],
+    vegetables: ["（野菜を意識的に増やすことが急務）"],
+    fruits: ["（果物から陰陽バランスを補う）"],
+    soy: [],
+    seaweed: [],
+    protein: ["（肉食を大幅に減らし魚中心に切り替える）"],
+    drinks: ["塩湯（極陽緩和のために）"],
+    others: ["（ハム・ベーコン・ソーセージ・塩辛は極陽食品として注意）"],
+    seasoning: ["塩", "にがり"],
+    oil: ["卵油"],
+    cooking: ["焦がす", "薫製", "塩漬け"],
+    miso_dashi: "昆布だし",
+    miso_tane: "ごぼう・山いも・焼きわかめ",
+    miso_miso: "豆味噌 15g（沢多めで摂る）",
+    advice: [
+      { icon:"🚨", text:"がん・心臓発作・肝硬変のリスクが高いタイプです。今すぐ食生活の改革が必要です。" },
+      { icon:"🥦", text:"毎食必ず野菜・海藻を摂り、肉食を週2〜3回に制限。魚中心のたんぱく質に切り替えましょう。" },
+      { icon:"🧂", text:"塩辛い食品・加工肉（ハム・ベーコン・ソーセージ）は「極陽食品」として特に避けること。" },
+      { icon:"🏥", text:"年2回の健康診断（血液検査・がん検診）を欠かさず受け、早期発見・早期対応を優先してください。" },
+    ]
+  }
+};
+
+// ============================================================
+// STATE & QUIZ LOGIC
+// ============================================================
+let current = 0;
+let answers = new Array(questions.length).fill(null);
+
+function startQuiz() {
+  document.getElementById('intro').classList.add('hidden');
+  document.getElementById('quiz').classList.remove('hidden');
+  renderQ();
+}
+
+function renderQ() {
+  const q = questions[current];
+  const total = questions.length;
+  const pct = Math.round((current / total) * 100);
+  document.getElementById('section-label').textContent = q.section;
+  document.getElementById('progress-count').textContent = `${current + 1} / ${total}`;
+  document.getElementById('progress-fill').style.width = pct + '%';
+  document.getElementById('btn-back').style.visibility = current === 0 ? 'hidden' : 'visible';
+  const isLast = current === total - 1;
+  document.getElementById('btn-next').textContent = isLast ? '診断する ☯' : '次へ →';
+
+  const sel = answers[current];
+  document.getElementById('question-container').innerHTML = `
+    <div class="question-card">
+      <div class="question-number">Q${current + 1} / ${total}</div>
+      <div class="question-text">${q.text}</div>
+      <div class="options-abc">
+        <button class="option-abc yin ${sel===0?'selected':''}" onclick="selectOpt(0)">
+          <span class="abc-label">A</span>
+          <span class="abc-text">${q.a}</span>
+        </button>
+        <button class="option-abc neutral ${sel===1?'selected':''}" onclick="selectOpt(1)">
+          <span class="abc-label">B</span>
+          <span class="abc-text">${q.b}</span>
+        </button>
+        <button class="option-abc yang ${sel===2?'selected':''}" onclick="selectOpt(2)">
+          <span class="abc-label">C</span>
+          <span class="abc-text">${q.c}</span>
+        </button>
+      </div>
+      <div class="abc-guide">
+        <span><span class="dot dot-yin"></span> A = 陰（1点）</span>
+        <span><span class="dot dot-mid"></span> B = 中庸（2点）</span>
+        <span><span class="dot dot-yang"></span> C = 陽（3点）</span>
+      </div>
+    </div>
+  `;
+  updateBtn();
+}
+
+function selectOpt(idx) {
+  answers[current] = idx;
+  renderQ();
+}
+
+function updateBtn() {
+  document.getElementById('btn-next').disabled = answers[current] === null;
+}
+
+function nextQ() {
+  if (answers[current] === null) return;
+  if (current < questions.length - 1) {
+    current++;
+    renderQ();
+  } else {
+    showLoading();
+    setTimeout(showResult, 1800);
+  }
+}
+
+function prevQ() {
+  if (current > 0) { current--; renderQ(); }
+}
+
+function showLoading() {
+  document.getElementById('quiz').classList.add('hidden');
+  document.getElementById('loading').style.display = 'block';
+}
+
+// ============================================================
+// SCORING (A=1, B=2, C=3) → total 35~105
+// ============================================================
+function calcScore() {
+  return answers.reduce((sum, v) => sum + (v === null ? 2 : v + 1), 0);
+}
+
+function getType(score) {
+  if (score <= 44) return 1;
+  if (score <= 54) return 2;
+  if (score <= 64) return 3;
+  if (score <= 74) return 4;
+  if (score <= 84) return 5;
+  if (score <= 94) return 6;
+  return 7;
+}
+
+// position on scale 0-100%
+function scalePct(score) {
+  return Math.max(0, Math.min(100, ((score - 35) / 70) * 100));
+}
+
+// ============================================================
+// RESULT RENDER
+// ============================================================
+function showResult() {
+  document.getElementById('loading').style.display = 'none';
+  const resultDiv = document.getElementById('result');
+  resultDiv.style.display = 'block';
+
+  const score = calcScore();
+  const typeNum = getType(score);
+  const t = types[typeNum];
+
+  const foodSection = (label, arr, cls) => {
+    if (!arr || arr.length === 0) return '';
+    return `<div class="food-type-label">${label}</div>
+      <div class="food-row">${arr.map(f => `<span class="food-tag ${cls}">${f}</span>`).join('')}</div>`;
+  };
+
+
+  resultDiv.innerHTML = `
+    <div class="result-hero" style="background:${t.gradient}">
+      <div class="result-kanji">${t.kanji}</div>
+      <div class="result-type-label">タイプ ${typeNum}（${t.nameReading}）</div>
+      <div class="result-type-name">${t.range}</div>
+      <div class="result-score-badge">☯ 合計スコア：${score}点</div>
+    </div>
+
+    <!-- 陰陽スケール -->
+    <div class="result-section">
+      <div class="section-title">📊 陰陽スケール</div>
+      <div class="yin-yang-scale">
+        <span class="scale-label yin">極陰</span>
+        <div class="scale-track" id="scale-track">
+          <div class="scale-marker" id="scale-marker" style="left:0%"></div>
+        </div>
+        <span class="scale-label yang">極陽</span>
+      </div>
+      <p style="font-size:11px;color:#aaa;text-align:center;margin-top:4px;">A=1点（陰）・B=2点・C=3点（陽）の合計 / 35〜105点</p>
+    </div>
+
+    <!-- 体質の特徴 -->
+    <div class="result-section">
+      <div class="section-title">🪞 あなたの体質・特徴</div>
+      <p style="font-size:13px;line-height:1.75;color:var(--text-sub);margin-bottom:14px;">${t.description}</p>
+      <div class="feature-list">
+        ${t.appearance.map(a => `<div class="feature-item"><span class="feat-icon">○</span><span>${a}</span></div>`).join('')}
+        <div class="feature-item"><span class="feat-icon">💬</span><span>行動：${t.action}</span></div>
+        <div class="feature-item"><span class="feat-icon">❤️</span><span>感情：${t.emotion}</span></div>
+        <div class="feature-item"><span class="feat-icon">💩</span><span>便の状態：${t.stool}</span></div>
+        <div class="feature-item"><span class="feat-icon">💧</span><span>尿の状態：${t.urine}</span></div>
+      </div>
+    </div>
+
+    <!-- なりやすい病気 -->
+    <div class="result-section">
+      <div class="section-title">🩺 なりやすい病気（オオニシ先生著書より）</div>
+      <div class="disease-cols">
+        <div class="disease-col">
+          <h4>👤 全般</h4>
+          <div>${t.diseases.map(d => `<span class="disease-tag">${d}</span>`).join('')}</div>
+        </div>
+        <div class="disease-col">
+          <h4>♀ 女性特有</h4>
+          <div>${t.female_diseases.map(d => `<span class="disease-tag female">${d}</span>`).join('')}</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- あなたに合う食材（食材陰陽表） -->
+    <div class="result-section">
+      <div class="section-title">🍽️ あなたに合う食材（食材陰陽表より）</div>
+      ${foodSection("🌾 穀類", t.grains, "food-ok")}
+      ${foodSection("🫘 豆類", t.beans, "food-ok")}
+      ${foodSection("🥜 ナッツ", t.nuts, "food-ok")}
+      ${foodSection("🥦 野菜", t.vegetables, "food-ok")}
+      ${foodSection("🍎 果物", t.fruits, "food-ok")}
+      ${foodSection("🫘 大豆製品", t.soy, "food-ok")}
+      ${foodSection("🌊 海藻", t.seaweed, "food-ok")}
+      ${foodSection("🐟 魚・肉・卵", t.protein, "food-ok")}
+      ${foodSection("☕ 飲み物", t.drinks, "food-ok")}
+      ${foodSection("🍡 その他", t.others, "food-ok")}
+    </div>
+
+    <!-- 調味料・油・調理法 -->
+    <div class="result-section">
+      <div class="section-title">🧂 調味料・油・調理法（陰陽表より）</div>
+      <div class="food-type-label">🧴 調味料</div>
+      <div class="food-row">${t.seasoning.map(s => `<span class="food-tag food-ok">${s}</span>`).join('')}</div>
+      <div class="food-type-label">🫙 油</div>
+      <div class="food-row">${t.oil.map(o => `<span class="food-tag food-ok">${o}</span>`).join('')}</div>
+      <div class="food-type-label">🍳 調理法</div>
+      <div class="cooking-bar">${t.cooking.map(c => `<span class="cooking-tag">${c}</span>`).join('')}</div>
+    </div>
+
+    <!-- おすすめの味噌汁 -->
+    <div class="result-section">
+      <div class="section-title">🍵 あなたのタイプ向け 基本の味噌汁</div>
+      <div class="miso-grid">
+        <span class="miso-label">だし</span>
+        <span class="miso-val">${t.miso_dashi}</span>
+        <span class="miso-label">具材</span>
+        <span class="miso-val">${t.miso_tane}</span>
+        <span class="miso-label">味噌</span>
+        <span class="miso-val">${t.miso_miso}</span>
+      </div>
+      <p style="font-size:11px;color:#aaa;margin-top:10px;">※だし180mlに対して味噌10gが基本。自然塩を使った天然醸造の味噌を使用してください。</p>
+    </div>
+
+    <!-- アドバイス -->
+    <div class="result-section">
+      <div class="section-title">💡 あなたへのアドバイス</div>
+      <div class="feature-list">
+        ${t.advice.map(a => `
+          <div class="feature-item">
+            <span class="feat-icon">${a.icon}</span>
+            <span>${a.text}</span>
+          </div>
+        `).join('')}
+      </div>
+    </div>
+
+    <button class="btn-retry" onclick="resetQuiz()">🔄 もう一度診断する</button>
+  `;
+
+  // Animate scale marker
+  setTimeout(() => {
+    document.getElementById('scale-marker').style.left = scalePct(score) + '%';
+  }, 200);
+}
+
+function resetQuiz() {
+  current = 0;
+  answers = new Array(questions.length).fill(null);
+  document.getElementById('result').style.display = 'none';
+  document.getElementById('intro').classList.remove('hidden');
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+</script>
+</body>
+</html>
