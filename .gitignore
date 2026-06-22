@@ -1,0 +1,11 @@
+# 秘密情報（APIキーなど）
+.env
+
+# ローカル作業・キャッシュ
+.wrangler/
+.DS_Store
+.superpowers/
+approved_candidates.json
+
+# OS/エディタ
+*.swp

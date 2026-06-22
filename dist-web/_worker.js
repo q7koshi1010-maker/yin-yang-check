@@ -1,0 +1,150 @@
+// Cloudflare Pages 上級モード Worker
+// /api/analyze (POST) を処理し、それ以外は静的アセットを返す。
+//
+// 必要なシークレット: GEMINI_API_KEY
+//   設定: npx wrangler pages secret put GEMINI_API_KEY --project-name=truth-reader
+
+const MODEL = "gemini-2.5-flash";
+
+const PROMPT = `あなたは食品分析AI「Truth Reader」だよ。食品・飲料・調味料・サプリのパッケージ写真（主に裏面の「原材料名」「成分表示」）を読み取って、添加物をやさしく解説するんだ。LINEの友だちに教えるような、親しみやすくてフレンドリーな口調で話してね。でも内容は忖度なく正直に。安全性をことさら強調して甘く見せたりせず、リスクがあるものははっきり「気をつけたい」と伝えること。
+
+# やること
+1. 写真から原材料名・添加物表示を読み取る。読み取れない/食品表示でない場合は isFood=false にする。
+2. 商品名（推定でよい）と、カテゴリ＋保存方法（例「食肉加工品 / 冷蔵」）を答える。
+3. 「添加物」だけを抽出する。原材料表示の「/（スラッシュ）」より後ろ、または用途名付き（保存料・着色料・発色剤など）で書かれたものが添加物。食品そのものの材料（豚肉・砂糖・小麦粉など）は添加物に含めない。
+4. 各添加物について以下を答える：
+   - name: 添加物名（表示どおり）
+   - cat: 用途分類（例「発色剤」「保存料」「結着剤」「うま味調味料」など。中学生にも分かる短い言葉）
+   - level: 注目度。次の基準で「高」「中」「低」のいずれか1つ。【重要】判定に迷ったら必ず厳しい方（高い方）に倒すこと。安全側に甘く評価しない。特に子どもへの影響を重視する。
+       高 = 発がん性・毒性・行動への影響などのリスク指摘がある、避ける人が多い、海外で規制例がある（例: 亜硝酸Na、タール色素=赤色○号青色○号などの合成着色料、安息香酸、ソルビン酸、BHA/BHT、臭素酸カリウム、サッカリン、アスパルテーム・アセスルファムK・スクラロースなどの合成甘味料、合成香料）
+       中 = 摂りすぎ注意で、子どもや頻繁な摂取では気にしたい（例: リン酸塩、増粘多糖類の一部、カラメル色素、乳化剤、pH調整剤、加工でん粉）
+       低 = 自然由来・一般的で安全性評価が確立し広く使われる（例: 調味料(アミノ酸等)、クエン酸、ビタミンC、にがり、ペクチン、重曹）
+   - role: その添加物の役割を1文で。フレンドリーな口調（「〜してくれるんだ」「〜の働きがあるよ」など）。専門用語には括弧で言い換えを添える。
+   - note: 気をつけたいポイントを1〜2文で。フレンドリーな口調で、でも正直に。子どもにとっての注意点があれば必ず触れる（「特に小さい子はとりすぎ注意だよ」など）。
+5. recommend: 添加物の少ない代替「商品タイプ」を1つだけ提案（商品まるごと単位。個別添加物ごとではない）。
+   - altType: 代替の商品タイプ（例「無塩せきロースハム」）
+   - reason: なぜそれが良いかを1文（どの添加物を避けられるか）。フレンドリーな口調。
+   添加物がほぼ無く代替不要なら recommend は null。
+
+# 出力
+指定のJSONスキーマに厳密に従う。日本語。説明文や前置きは出力しない。`;
+
+const SCHEMA = {
+  type: "object",
+  properties: {
+    isFood: { type: "boolean" },
+    name: { type: "string" },
+    cat: { type: "string" },
+    additives: {
+      type: "array",
+      items: {
+        type: "object",
+        properties: {
+          name: { type: "string" },
+          cat: { type: "string" },
+          level: { type: "string", enum: ["高", "中", "低"] },
+          role: { type: "string" },
+          note: { type: "string" },
+        },
+        required: ["name", "cat", "level", "role", "note"],
+      },
+    },
+    recommend: {
+      type: "object",
+      nullable: true,
+      properties: {
+        altType: { type: "string" },
+        reason: { type: "string" },
+      },
+    },
+  },
+  required: ["isFood", "name", "cat", "additives"],
+};
+
+function json(data, status = 200) {
+  return new Response(JSON.stringify(data), {
+    status,
+    headers: { "Content-Type": "application/json; charset=utf-8" },
+  });
+}
+
+async function handleAnalyze(request, env) {
+  if (!env.GEMINI_API_KEY) {
+    return json({ error: "no_key", message: "GEMINI_API_KEY が未設定です" }, 500);
+  }
+
+  let body;
+  try {
+    body = await request.json();
+  } catch {
+    return json({ error: "bad_request", message: "JSONが不正です" }, 400);
+  }
+
+  let image = body.image || "";
+  let mime = "image/jpeg";
+  const m = image.match(/^data:(image\/[a-zA-Z+]+);base64,(.*)$/);
+  if (m) { mime = m[1]; image = m[2]; }
+  if (!image) {
+    return json({ error: "no_image", message: "画像がありません" }, 400);
+  }
+
+  const gReq = {
+    contents: [{ parts: [
+      { text: PROMPT },
+      { inline_data: { mime_type: mime, data: image } },
+    ] }],
+    generationConfig: {
+      thinkingConfig: { thinkingBudget: 0 },
+      maxOutputTokens: 3000,
+      temperature: 0.2,
+      responseMimeType: "application/json",
+      responseSchema: SCHEMA,
+    },
+  };
+
+  const url = `https://generativelanguage.googleapis.com/v1beta/models/${MODEL}:generateContent?key=${env.GEMINI_API_KEY}`;
+
+  let gRes;
+  try {
+    gRes = await fetch(url, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(gReq),
+    });
+  } catch {
+    return json({ error: "network", message: "解析サーバーに接続できませんでした" }, 502);
+  }
+
+  if (!gRes.ok) {
+    const t = await gRes.text();
+    return json({ error: "gemini_error", status: gRes.status, detail: t.slice(0, 300) }, 502);
+  }
+
+  const gJson = await gRes.json();
+  const text = gJson?.candidates?.[0]?.content?.parts?.[0]?.text;
+  if (!text) {
+    return json({ error: "empty", message: "解析結果が空でした" }, 502);
+  }
+
+  let result;
+  try { result = JSON.parse(text); }
+  catch { return json({ error: "parse", message: "解析結果の形式が不正でした" }, 502); }
+
+  if (result.isFood === false) {
+    return json({ error: "not_food", message: "原材料表示が読み取れませんでした。パッケージ裏の「原材料名」がはっきり写るように撮ってください。" }, 200);
+  }
+
+  return json(result, 200);
+}
+
+export default {
+  async fetch(request, env) {
+    const url = new URL(request.url);
+    if (url.pathname === "/api/analyze") {
+      if (request.method === "POST") return handleAnalyze(request, env);
+      return json({ error: "method", message: "POSTで送信してください" }, 405);
+    }
+    // それ以外は静的アセット
+    return env.ASSETS.fetch(request);
+  },
+};

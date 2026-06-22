@@ -1,0 +1,647 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Truth Reader｜食品の真実を、忖度なく</title>
+<link rel="icon" type="image/jpeg" href="truth-reader-logo.jpg">
+<style>
+  :root{
+    --ink:#0f1b2d;          /* 深いネイビー（ヘッダー） */
+    --ink2:#16273f;
+    --paper:#f6f8fa;        /* 背景 */
+    --white:#ffffff;
+    --text:#16202b;
+    --sub:#5b6b7b;
+    --line:#e4e9ef;
+    --accent:#2d6a4f;       /* ロゴのグリーン系（ブランド） */
+    --accent-d:#1b4d34;     /* ロゴの濃いグリーン */
+    /* 5段階スコアカラー */
+    --s5:#2f9e44;  /* 安心 */
+    --s4:#74b816;  /* 良好 */
+    --s3:#f0a020;  /* 標準 */
+    --s2:#f76707;  /* 注意 */
+    --s1:#e03131;  /* 要注意 */
+    --shadow:0 6px 24px rgba(15,27,45,.08);
+    --radius:18px;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{
+    font-family:'Hiragino Sans','Hiragino Kaku Gothic ProN','Noto Sans JP',sans-serif;
+    background:var(--paper);color:var(--text);
+    -webkit-font-smoothing:antialiased;
+    line-height:1.7;
+  }
+  .wrap{max-width:520px;margin:0 auto;min-height:100vh;background:var(--paper);position:relative}
+
+  /* ===== HEADER ===== */
+  header{
+    background:linear-gradient(160deg,#16402b 0%,#1b4d34 55%,#22603e 100%);
+    color:#fff;padding:18px 20px;position:sticky;top:0;z-index:20;
+    box-shadow:0 2px 14px rgba(0,0,0,.18);
+  }
+  .brand{display:flex;align-items:center;gap:9px;flex-wrap:nowrap}
+  .brand .logo-img{width:36px;height:36px;border-radius:50%;background:#fff;flex:none;
+    object-fit:cover;box-shadow:0 0 0 2px rgba(255,255,255,.25)}
+  .brand .name{font-weight:800;letter-spacing:.04em;font-size:18px;white-space:nowrap;flex:none}
+  .brand .tag{font-size:11px;color:#9fc8c1;margin-left:auto;letter-spacing:.01em;text-align:right;line-height:1.35}
+
+  /* ===== SCREENS ===== */
+  .screen{display:none;padding:22px 18px 60px;animation:fade .35s ease}
+  .screen.active{display:block}
+  @keyframes fade{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+
+  /* ---- UPLOAD ---- */
+  .hero{text-align:center;padding:14px 6px 22px}
+  .hero h1{font-size:23px;font-weight:800;line-height:1.45;letter-spacing:.01em}
+  .hero h1 .hl{color:var(--accent-d)}
+  .hero p{color:var(--sub);font-size:14px;margin-top:10px}
+  .badge-row{display:flex;gap:8px;justify-content:center;margin-top:16px;flex-wrap:wrap}
+  .badge{background:#e3f1e8;color:var(--accent-d);font-size:12px;font-weight:700;
+    padding:6px 12px;border-radius:999px}
+
+  .drop{
+    display:block;margin-top:8px;background:var(--white);border:2px dashed #c5d4dd;border-radius:var(--radius);
+    padding:34px 20px;text-align:center;cursor:pointer;transition:.2s;box-shadow:var(--shadow);
+  }
+  .drop:active{transform:scale(.99)}
+  .drop .ic{font-size:42px}
+  .drop .t1{font-weight:800;font-size:16px;margin-top:10px}
+  .drop .t2{color:var(--sub);font-size:13px;margin-top:6px}
+  .drop input{display:none}
+
+  .pick-row{display:flex;gap:10px;margin-top:12px}
+  .pick{flex:1;background:var(--white);border:1.5px solid var(--line);border-radius:14px;
+    padding:14px 10px;text-align:center;font-weight:700;font-size:14px;color:var(--accent-d);
+    cursor:pointer;box-shadow:var(--shadow);transition:.15s}
+  .pick:active{transform:translateY(1px)}
+  .pick input{display:none}
+
+  .cta{
+    display:block;width:100%;margin-top:14px;background:var(--accent);color:#fff;border:none;
+    padding:16px;border-radius:14px;font-size:16px;font-weight:800;cursor:pointer;
+    box-shadow:0 6px 18px rgba(47,158,143,.32);transition:.15s;
+  }
+  .cta:active{transform:translateY(1px)}
+  .cta.ghost{background:#fff;color:var(--accent-d);border:1.5px solid var(--accent);box-shadow:none}
+
+  .howto{margin-top:26px;background:var(--white);border-radius:var(--radius);padding:18px;box-shadow:var(--shadow)}
+  .howto h3{font-size:14px;font-weight:800;margin-bottom:10px;display:flex;align-items:center;gap:6px}
+  .howto ol{margin-left:18px;color:var(--sub);font-size:13.5px}
+  .howto ol li{margin:5px 0}
+
+  /* ---- LOADING ---- */
+  .loading{text-align:center;padding:60px 20px}
+  .scanner{width:120px;height:120px;margin:0 auto 26px;border-radius:50%;
+    background:radial-gradient(circle at 50% 40%,#1d6,#0a4 70%);position:relative;
+    display:flex;align-items:center;justify-content:center;font-size:48px;
+    box-shadow:0 0 0 0 rgba(47,158,143,.5);animation:pulse 1.6s infinite}
+  @keyframes pulse{0%{box-shadow:0 0 0 0 rgba(47,158,143,.45)}70%{box-shadow:0 0 0 22px rgba(47,158,143,0)}100%{box-shadow:0 0 0 0 rgba(47,158,143,0)}}
+  .steps{max-width:300px;margin:0 auto;text-align:left}
+  .steps .step{display:flex;align-items:center;gap:10px;padding:8px 0;color:#b3bcc6;font-size:14px;transition:.3s}
+  .steps .step.done{color:var(--text)}
+  .steps .step.cur{color:var(--accent-d);font-weight:800}
+  .steps .dot{width:20px;height:20px;border-radius:50%;border:2px solid currentColor;flex:none;
+    display:flex;align-items:center;justify-content:center;font-size:11px}
+  .tip{margin-top:28px;background:#eaf4ee;border-radius:14px;padding:14px;color:#2f5142;font-size:12.5px}
+  .tip b{color:var(--accent-d)}
+
+  /* ---- RESULT ---- */
+  .prod{display:flex;gap:14px;align-items:center;background:var(--white);border-radius:var(--radius);
+    padding:14px;box-shadow:var(--shadow)}
+  .prod img{width:64px;height:64px;border-radius:12px;object-fit:cover;background:#dde6ec;flex:none}
+  .prod .pn{font-weight:800;font-size:16px}
+  .prod .pc{color:var(--sub);font-size:12.5px;margin-top:2px}
+
+  /* 総合スコア */
+  /* 大人/子ども 2軸スコア */
+  .score2{margin-top:14px;background:var(--white);border-radius:var(--radius);box-shadow:var(--shadow);
+    display:flex;align-items:stretch;overflow:hidden;position:relative}
+  .score2::before{content:'';position:absolute;top:0;left:0;right:0;height:6px;
+    background:linear-gradient(90deg,var(--acol) 0 50%,var(--ccol) 50% 100%)}
+  .sc-col{flex:1;text-align:center;padding:24px 8px 20px}
+  .sc-who{font-size:13px;font-weight:800;color:var(--text)}
+  .sc-stars{font-size:26px;letter-spacing:2px;margin:11px 0 9px}
+  .sc-stars .off{color:#dfe5ea}
+  .sc-lbl{display:inline-block;font-weight:800;font-size:12px;color:#fff;
+    padding:4px 13px;border-radius:999px;letter-spacing:.04em}
+  .sc-div{width:1px;background:var(--line);margin:20px 0}
+  .verdict-box{margin-top:12px;background:var(--white);border-radius:14px;box-shadow:var(--shadow);padding:16px 18px}
+  .verdict{font-size:15px;font-weight:700;color:var(--text);line-height:1.65}
+  .verdict-sub{margin-top:8px;font-size:13px;color:var(--sub);line-height:1.75}
+  /* 一発★1（FORCE_ONE）の理由バナー */
+  .force-box{margin-top:12px;background:#fff5f5;border:1.5px solid var(--s1);border-radius:14px;padding:14px 16px}
+  .force-h{font-size:14px;font-weight:800;color:var(--s1);display:flex;align-items:center;gap:6px}
+  .force-item{margin-top:8px;font-size:13px;color:var(--text);line-height:1.7}
+  .force-item .nm{font-weight:700;color:var(--s1)}
+  /* 表示に出ない“かくれ添加物”の豆知識（スコアには影響しない参考情報） */
+  .hint-box{margin-top:12px;background:#fffbeb;border:1.5px solid #f0c33c;border-radius:14px;padding:14px 16px}
+  .hint-h{font-size:14px;font-weight:800;color:#8a6d1a;display:flex;align-items:center;gap:6px}
+  .hint-item{margin-top:8px;font-size:13px;color:var(--text);line-height:1.7}
+  .hint-item .nm{font-weight:700;color:#8a6d1a}
+  .hint-foot{margin-top:10px;font-size:11.5px;color:var(--sub);line-height:1.6}
+
+  /* 内訳セクション */
+  .sec-h{margin:24px 4px 12px;font-weight:800;font-size:15px;display:flex;align-items:center;gap:7px}
+  .sec-h .ct{margin-left:auto;font-size:12px;color:var(--sub);font-weight:600}
+
+  .add-card{background:var(--white);border-radius:14px;padding:15px 16px;box-shadow:var(--shadow);margin-bottom:10px;
+    border-left:5px solid var(--lvl)}
+  .add-top{display:flex;align-items:center;gap:8px}
+  .add-name{font-weight:800;font-size:15px}
+  .add-pill{font-size:11px;font-weight:700;color:#fff;background:var(--lvl);padding:3px 9px;border-radius:999px;margin-left:auto;flex:none}
+  .add-cat{font-size:11.5px;color:var(--sub);background:#eef2f6;padding:2px 8px;border-radius:6px}
+  .add-row{margin-top:9px;font-size:13.5px;display:flex;gap:7px}
+  .add-row .k{color:var(--accent-d);font-weight:800;flex:none;width:46px}
+  .add-row .v{color:#3a4754}
+
+  /* まとめ代替品レコメンド（商品まるごと単位） */
+  .reco{margin-top:22px;background:var(--white);border-radius:var(--radius);box-shadow:var(--shadow);
+    overflow:hidden;border:1.5px solid #d6e9dd}
+  .reco-h{background:#eaf4ee;color:var(--accent-d);font-weight:800;font-size:14px;padding:12px 16px;
+    display:flex;align-items:center;gap:7px}
+  .reco-lead{padding:14px 16px 4px;font-size:14px;font-weight:700;line-height:1.6}
+  .reco-lead b{color:var(--accent-d)}
+  .reco-card{display:flex;gap:13px;align-items:center;margin:10px 16px 4px;padding:12px;
+    background:#f8faf9;border-radius:14px;text-decoration:none;color:inherit}
+  .reco-card img{width:58px;height:58px;border-radius:10px;object-fit:cover;background:#e3ece6;flex:none}
+  .reco-rn{font-weight:800;font-size:14px;line-height:1.45}
+  .reco-feat{font-size:12px;color:var(--accent-d);margin-top:3px}
+  .reco-price{font-size:13px;color:var(--text);margin-top:4px;font-weight:700}
+  .reco-price span{font-size:11px;color:#fff;background:#bf0000;padding:2px 7px;border-radius:5px;margin-left:6px;font-weight:700}
+  .reco-reason{font-size:13px;color:#3a4754;padding:2px 16px 6px;line-height:1.6}
+  .reco-note{font-size:11px;color:var(--sub);padding:8px 16px 14px}
+
+  /* エラー画面 */
+  .errbox{text-align:center;padding:50px 24px}
+  .errbox .ei{font-size:46px}
+  .errbox h2{font-size:18px;margin-top:14px}
+  .errbox p{color:var(--sub);font-size:14px;margin-top:10px;line-height:1.7}
+
+  .share{margin-top:24px;background:var(--white);border-radius:var(--radius);padding:18px;box-shadow:var(--shadow);text-align:center}
+  .share p{font-size:13px;color:var(--sub);margin-bottom:12px}
+  .share-btns{display:flex;gap:10px}
+  .share-btns button{flex:1;border:none;padding:12px;border-radius:12px;font-weight:800;font-size:14px;cursor:pointer}
+  .sb-x{background:#16202b;color:#fff}
+  .sb-line{background:#06c755;color:#fff}
+
+  .disclaimer{margin-top:20px;font-size:11px;color:#9aa6b1;text-align:center;line-height:1.6;padding:0 6px}
+
+  .footer-act{margin-top:18px}
+  .mock-note{position:fixed;bottom:0;left:0;right:0;background:#16202b;color:#cfd8e0;font-size:11px;
+    text-align:center;padding:6px;z-index:30;letter-spacing:.03em}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <div class="brand">
+      <img class="logo-img" src="truth-reader-logo.jpg" alt="Truth Reader ロゴ">
+      <span class="name">Truth Reader</span>
+    </div>
+  </header>
+
+  <!-- ===== 画面1：アップロード ===== -->
+  <section class="screen active" id="s-upload">
+    <div class="hero">
+      <h1>その食品、<span class="hl">本当に大丈夫？</span><br>原材料を撮るだけで丸わかり</h1>
+      <p>パッケージ裏の「原材料名」を撮影すると、添加物を1つずつ解説し、商品まるごとを★5段階で評価します。</p>
+      <div class="badge-row">
+        <span class="badge">登録不要</span>
+        <span class="badge">無料で試せる</span>
+        <span class="badge">数秒で結果</span>
+      </div>
+    </div>
+
+    <label class="drop" id="drop">
+      <div class="ic">📸</div>
+      <div class="t1">原材料の写真をアップロード</div>
+      <div class="t2">カメラで撮影 / 写真ライブラリから選択</div>
+      <input type="file" id="file" accept="image/*">
+    </label>
+
+    <div class="pick-row">
+      <label class="pick">
+        📷 カメラで撮る
+        <input type="file" accept="image/*" capture="environment" class="file-cam">
+      </label>
+      <label class="pick">
+        🖼 写真を選ぶ
+        <input type="file" accept="image/*" class="file-lib">
+      </label>
+    </div>
+
+    <button class="cta ghost" id="demoBtn" style="margin-top:16px">サンプル結果を見てみる</button>
+
+    <div class="howto">
+      <h3>🔍 上手に撮るコツ</h3>
+      <ol>
+        <li>「原材料名」「添加物」の欄全体が入るように</li>
+        <li>文字がぼやけない明るさで</li>
+        <li>斜めより、なるべく正面から</li>
+      </ol>
+    </div>
+  </section>
+
+  <!-- ===== 画面2：解析中 ===== -->
+  <section class="screen" id="s-loading">
+    <div class="loading">
+      <div class="scanner">🔬</div>
+      <div class="steps">
+        <div class="step" data-i="0"><span class="dot">1</span>画像を読み込み中</div>
+        <div class="step" data-i="1"><span class="dot">2</span>原材料・添加物を特定中</div>
+        <div class="step" data-i="2"><span class="dot">3</span>5段階で評価中</div>
+      </div>
+      <div class="tip" id="tip"><b>豆知識：</b>「原材料名」は使用量が多い順に書かれています。最初の方ほど、たくさん入っている成分です。</div>
+    </div>
+  </section>
+
+  <!-- ===== 画面：エラー ===== -->
+  <section class="screen" id="s-error">
+    <div class="errbox">
+      <div class="ei">📷</div>
+      <h2>うまく読み取れませんでした</h2>
+      <p id="errMsg">もう一度お試しください。</p>
+      <button class="cta" id="errRetry" style="margin-top:22px">写真を撮り直す</button>
+    </div>
+  </section>
+
+  <!-- ===== 画面3：結果 ===== -->
+  <section class="screen" id="s-result">
+    <div class="prod">
+      <img id="rImg" alt="">
+      <div>
+        <div class="pn" id="rName">—</div>
+        <div class="pc" id="rCat">—</div>
+      </div>
+    </div>
+
+    <div class="score2" id="score2box">
+      <div class="sc-col">
+        <div class="sc-who">🧑 大人</div>
+        <div class="sc-stars" id="aStars"></div>
+        <div class="sc-lbl" id="aLabel"></div>
+      </div>
+      <div class="sc-div"></div>
+      <div class="sc-col">
+        <div class="sc-who">👶 子ども</div>
+        <div class="sc-stars" id="cStars"></div>
+        <div class="sc-lbl" id="cLabel"></div>
+      </div>
+    </div>
+    <div class="verdict-box">
+      <div class="verdict" id="sVerdict"></div>
+      <div class="verdict-sub" id="sVerdictSub"></div>
+    </div>
+
+    <div id="forceBox"></div>
+
+    <div class="sec-h">🧪 検出された添加物 <span class="ct" id="addCount"></span></div>
+    <div id="addList"></div>
+
+    <div id="hintBox"></div>
+
+    <div id="recoBox"></div>
+
+    <div class="share">
+      <p>この結果をシェアする</p>
+      <div class="share-btns">
+        <button class="sb-x" onclick="alert('（モック）Xシェアは実装時に接続します')">𝕏でシェア</button>
+        <button class="sb-line" onclick="alert('（モック）LINEシェアは実装時に接続します')">LINEで送る</button>
+      </div>
+    </div>
+
+    <div class="disclaimer">
+      ※本評価は原材料表示にもとづくAIの参考情報です。安全性を断定するものではなく、医学的・栄養学的助言に代わるものではありません。
+    </div>
+
+    <div class="footer-act">
+      <button class="cta" id="againBtn">別の食品を調べる</button>
+    </div>
+  </section>
+
+</div>
+
+<div class="mock-note">🧪 写真をアップすると実際にAIが解析します（「サンプル結果」はデモ表示）</div>
+
+<script>
+/* ====== 画面切替 ====== */
+const screens = {
+  upload:  document.getElementById('s-upload'),
+  loading: document.getElementById('s-loading'),
+  result:  document.getElementById('s-result'),
+  error:   document.getElementById('s-error'),
+};
+function show(name){
+  Object.values(screens).forEach(s=>s.classList.remove('active'));
+  screens[name].classList.add('active');
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+
+/* ====== 5段階スコア定義 ====== */
+const SCORE_DEF = {
+  5:{label:'安心',  col:'var(--s5)', msg:'これは安心して選んで大丈夫だよ😊'},
+  4:{label:'良好',  col:'var(--s4)', msg:'わりと優秀！ふだん使いにいい感じ'},
+  3:{label:'ふつう',col:'var(--s3)', msg:'まあまあかな。たまにならOKだよ'},
+  2:{label:'注意',  col:'var(--s2)', msg:'うーん、ちょっと気をつけたいね'},
+  1:{label:'要注意',col:'var(--s1)', msg:'これはできれば控えめにしたいところ！'},
+};
+const LVL_COL = {高:'var(--s1)', 中:'var(--s2)', 低:'var(--s4)'};
+
+/* ====== HTMLエスケープ ====== */
+function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+
+/* ====== 採点ルール（ルーブリック・辛口版／大人と子どもで別） ====== */
+const DEDUCT_ADULT = {高:20, 中:10, 低:2};   // 大人
+const DEDUCT_CHILD = {高:30, 中:16, 低:3};   // 子ども（より厳しく）
+function ptsToStar(pts){
+  pts = Math.max(0, pts);
+  if(pts >= 88) return 5;
+  if(pts >= 68) return 4;
+  if(pts >= 48) return 3;
+  if(pts >= 25) return 2;
+  return 1;
+}
+// 含まれていたら問答無用で★1にする添加物（key=名前に含まれる文字で判定 / why=★1の理由）
+// ※ 越さんの加工食品診断士データに基づく確定基準（2026-06-21）。具体的なkeyほど先に置く。
+const FORCE_ONE = [
+  {key:'亜硝酸',        why:'発色剤。お肉のアミンとくっついて発がん性物質に変わる、って指摘されているんだ'},
+  {key:'OPP',          why:'輸入かんきつの防カビ剤。動物実験で膀胱・腎臓のがんが高い割合で出た、という公的機関の結果があるよ'},
+  {key:'BHA',          why:'酸化防止剤（油の酸化を防ぐ薬）。動物実験で胃にがんが出て「酸化防止剤で最も危険」とも言われているんだ'},
+  {key:'TBZ',          why:'輸入かんきつの防カビ剤。妊婦さんやお腹の赤ちゃんへの催奇形性（生まれつきの異常を起こすこと）が心配されているよ'},
+  {key:'チアベンダゾール', why:'防カビ剤TBZのこと。妊婦さん・胎児への催奇形性（生まれつきの異常）が心配されているよ'},
+  {key:'赤色2号',       why:'合成着色料。アメリカでは使用禁止になっているんだ（発がんの証拠自体は確定的ではないけれど、念のため厳しく見ているよ）'},
+  {key:'赤2',          why:'合成着色料の赤色2号。アメリカでは使用禁止になっているよ'},
+  {key:'カラメル',      why:'カラメル色素のうちⅢ・Ⅳタイプに発がん性の指摘があるんだ。表示では種類を見分けられないから、安全のため厳しめに見ているよ'},
+];
+// マッチした添加物ごとに {name, why} を返す（1添加物につき最初に一致したルール）
+function forceOneHits(additives){
+  const hits = [];
+  (additives||[]).forEach(x=>{
+    const nm = x.name||'';
+    const f = FORCE_ONE.find(f => nm.includes(f.key));
+    if(f) hits.push({ name: nm, why: f.why });
+  });
+  return hits;
+}
+function hasForceOne(additives){ return forceOneHits(additives).length > 0; }
+
+// 原材料表示に出ない“かくれ添加物”（分解・洗浄で表示免除）の知識。スコアには影響させず参考として表示。
+// 商品名・カテゴリにキーワードが含まれたら出す（越さんの加工食品診断士データに基づく確定基準 2026-06-21）。
+const HIDDEN_NOTES = [
+  {
+    keys:['食パン','菓子パン','ロールパン','コッペパン','フランスパン','バゲット','パン'],
+    add:'臭素酸カリウム（パンの生地改良剤）',
+    text:'パンには「臭素酸カリウム」という、動物実験で発がん性が指摘される生地改良剤（パンをふくらませる薬）が使われることがあるんだ。焼くと分解されるとして原材料表示には出ないことが多いよ。気になる人は「臭素酸カリウム不使用」と書かれた商品を選ぶと安心。'
+  },
+  {
+    keys:['数の子','かずのこ','カズノコ','白子','たらこ','明太子'],
+    add:'過酸化水素（漂白剤）',
+    text:'数の子などの白っぽい水産加工品には「過酸化水素」という漂白剤が使われることがあるよ。最後に分解・除去するので表示には出ないことが多いけど、動物実験でがんが出たという指摘があるんだ。'
+  },
+  {
+    keys:['カット野菜','カットサラダ','ミックスサラダ','千切りキャベツ','せん切り','カットフルーツ','カットレタス'],
+    add:'次亜塩素酸ナトリウム（殺菌剤）',
+    text:'カット野菜やカットサラダは「次亜塩素酸ナトリウム」で殺菌・洗浄されることが多いんだ。水で流すので表示には出ないけど、気になる人は丸ごとの野菜を選んで自分で切るのがおすすめだよ。'
+  },
+];
+// 商品名＋カテゴリにキーワードが含まれる注意文を返す
+function hiddenNotes(data){
+  const hay = `${(data&&data.name)||''} ${(data&&data.cat)||''}`;
+  return HIDDEN_NOTES.filter(h => h.keys.some(k => hay.includes(k)));
+}
+
+function computeScores(additives){
+  if(hasForceOne(additives)) return { adult: 1, child: 1 };  // 絶対ルール優先
+  let a = 100, c = 100;
+  (additives||[]).forEach(x=>{ a -= (DEDUCT_ADULT[x.level]||0); c -= (DEDUCT_CHILD[x.level]||0); });
+  return { adult: ptsToStar(a), child: ptsToStar(c) };
+}
+function starHtml(n){
+  let s=''; for(let i=1;i<=5;i++) s += i<=n ? '★' : '<span class="off">★</span>'; return s;
+}
+
+/* ====== ダミー解析結果 ====== */
+const SAMPLE = {
+  name:'○○ハム（ロースハム）',
+  cat:'食肉加工品 / 冷蔵',
+  additives:[
+    {name:'亜硝酸Na', cat:'発色剤', level:'高',
+     role:'お肉の色をきれいなピンクに保って、食中毒菌の繁殖も抑えてくれるんだ',
+     note:'お肉のアミンとくっつくと発がん性物質に変わることがある、って指摘されてるんだ。特に小さい子はとりすぎ注意だよ'},
+    {name:'リン酸塩', cat:'結着剤', level:'中',
+     role:'お肉同士をくっつけて、ジューシーな食感に仕上げてくれるよ',
+     note:'とりすぎるとカルシウムの吸収を邪魔しちゃうことがあるんだ。育ちざかりの子は特に気にしたいところ'},
+    {name:'ソルビン酸K', cat:'保存料', level:'中',
+     role:'カビや菌の繁殖をおさえて、日持ちをよくしてくれるんだ',
+     note:'決められた量なら大丈夫とされてるけど、ほかの添加物との組み合わせは気にする声もあるよ'},
+    {name:'調味料(アミノ酸等)', cat:'うま味調味料', level:'低',
+     role:'うま味を足して、味をととのえてくれるよ',
+     note:'広く使われてて、ふつうの量なら心配は少なめ。たまに敏感に反応する人もいるんだ'},
+  ],
+  recommend:{
+    altType:'無塩せきロースハム',
+    reason:'発色剤（亜硝酸Na）やリン酸塩を避けられます',
+  },
+};
+
+/* ====== 結果レンダリング ====== */
+function renderResult(data, imgSrc){
+  document.getElementById('rImg').src = imgSrc || 'data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64"><rect width="64" height="64" fill="%23dde6ec"/><text x="32" y="40" font-size="28" text-anchor="middle">🍖</text></svg>';
+  document.getElementById('rName').textContent = data.name;
+  document.getElementById('rCat').textContent  = data.cat;
+
+  const sc = computeScores(data.additives);
+  data.score = sc.adult;          // 互換用（代替品トリガー等）
+  data.scoreChild = sc.child;
+  const aDef = SCORE_DEF[sc.adult], cDef = SCORE_DEF[sc.child];
+
+  const box = document.getElementById('score2box');
+  box.style.setProperty('--acol', aDef.col);
+  box.style.setProperty('--ccol', cDef.col);
+  const aStars=document.getElementById('aStars'); aStars.innerHTML=starHtml(sc.adult); aStars.style.color=aDef.col;
+  const cStars=document.getElementById('cStars'); cStars.innerHTML=starHtml(sc.child); cStars.style.color=cDef.col;
+  const aLbl=document.getElementById('aLabel'); aLbl.textContent=aDef.label; aLbl.style.background=aDef.col;
+  const cLbl=document.getElementById('cLabel'); cLbl.textContent=cDef.label; cLbl.style.background=cDef.col;
+
+  if(sc.adult === sc.child){
+    document.getElementById('sVerdict').textContent = cDef.msg;
+    document.getElementById('sVerdictSub').textContent = '大人も子どもも同じ評価だよ。';
+  } else {
+    document.getElementById('sVerdict').textContent = cDef.msg + '（子ども目線）';
+    document.getElementById('sVerdictSub').textContent =
+      `大人なら「${aDef.label}」、子どもには「${cDef.label}」。小さい子ほど添加物の影響を受けやすいから、お子さんがよく食べるなら子ども基準で選ぶと安心だよ😊`;
+  }
+
+  // 一発★1（FORCE_ONE）の理由バナー
+  const forceBox = document.getElementById('forceBox');
+  const hits = forceOneHits(data.additives);
+  if(hits.length){
+    forceBox.innerHTML =
+      `<div class="force-box">
+        <div class="force-h">⚠️ これは一発で「要注意（★1）」だよ</div>
+        ${hits.map(h=>`<div class="force-item"><span class="nm">${esc(h.name)}</span>：${esc(h.why)}</div>`).join('')}
+      </div>`;
+  } else {
+    forceBox.innerHTML = '';
+  }
+
+  document.getElementById('addCount').textContent = data.additives.length + '件';
+  const list = document.getElementById('addList');
+  list.innerHTML = '';
+  data.additives.forEach(a=>{
+    const el = document.createElement('div');
+    el.className = 'add-card';
+    el.style.setProperty('--lvl', LVL_COL[a.level]);
+    el.innerHTML = `
+      <div class="add-top">
+        <span class="add-name">${esc(a.name)}</span>
+        <span class="add-cat">${esc(a.cat)}</span>
+        <span class="add-pill">注目度 ${esc(a.level)}</span>
+      </div>
+      <div class="add-row"><span class="k">役割</span><span class="v">${esc(a.role)}</span></div>
+      <div class="add-row"><span class="k">ひとこと</span><span class="v">${esc(a.note)}</span></div>`;
+    list.appendChild(el);
+  });
+
+  // 表示に出ない“かくれ添加物”の豆知識（食品の種類から推定・スコアには影響しない）
+  const hintBox = document.getElementById('hintBox');
+  const notes = hiddenNotes(data);
+  if(notes.length){
+    hintBox.innerHTML =
+      `<div class="hint-box">
+        <div class="hint-h">💡 表示に出ない“かくれ添加物”の豆知識</div>
+        ${notes.map(n=>`<div class="hint-item"><span class="nm">${esc(n.add)}</span>：${esc(n.text)}</div>`).join('')}
+        <div class="hint-foot">※ この種の食品に使われがちな、原材料表示に出ない添加物の参考情報です。実際に使われているかは商品により異なり、評価スコアには反映していません。</div>
+      </div>`;
+  } else {
+    hintBox.innerHTML = '';
+  }
+
+  // まとめ代替品レコメンド（商品まるごと単位）
+  const recoBox = document.getElementById('recoBox');
+  const r = data.recommend;
+  if(r && r.altType && Math.min(data.score, data.scoreChild) <= 3){
+    recoBox.innerHTML = `
+      <div class="reco">
+        <div class="reco-h">🔄 この商品を避けたい方へ</div>
+        <div class="reco-lead">「<b>${esc(data.name)}</b>」なら、添加物の少ない<b>${esc(r.altType)}</b>がおすすめ</div>
+        ${r.reason ? `<div class="reco-reason">${esc(r.reason)}</div>` : ''}
+        <div class="reco-note">🔜 具体的な商品（価格・購入先）の提案は近日公開予定です</div>
+      </div>`;
+  } else {
+    recoBox.innerHTML = '';
+  }
+
+  show('result');
+}
+
+/* ====== ローディング演出 ====== */
+const TIPS = [
+  '「原材料名」は使用量が多い順に書かれています。最初の方ほど、たくさん入っている成分です。',
+  '「／（スラッシュ）」より後ろが添加物です。手前は食品そのものの材料です。',
+  '「調味料（アミノ酸等）」のように、用途名＋一括名でまとめて表示される添加物もあります。',
+];
+// デモ用（一定時間で完了）
+function runLoading(done){
+  show('loading');
+  const steps = document.querySelectorAll('#s-loading .step');
+  steps.forEach(s=>s.classList.remove('done','cur'));
+  let i=0;
+  steps[0].classList.add('cur');
+  document.getElementById('tip').innerHTML = '<b>豆知識：</b>'+TIPS[Math.floor(i)%TIPS.length];
+  const iv = setInterval(()=>{
+    steps[i].classList.remove('cur');
+    steps[i].classList.add('done');
+    steps[i].querySelector('.dot').textContent='✓';
+    i++;
+    if(i<steps.length){
+      steps[i].classList.add('cur');
+      document.getElementById('tip').innerHTML = '<b>豆知識：</b>'+TIPS[i%TIPS.length];
+    } else {
+      clearInterval(iv);
+      setTimeout(done, 600);
+    }
+  }, 850);
+}
+
+// 実API用（解析が終わるまで最後のステップで待機）
+let loadIv = null;
+function startLoading(){
+  show('loading');
+  const steps = document.querySelectorAll('#s-loading .step');
+  steps.forEach((s,idx)=>{s.classList.remove('done','cur'); s.querySelector('.dot').textContent=idx+1;});
+  let i=0;
+  steps[0].classList.add('cur');
+  document.getElementById('tip').innerHTML = '<b>豆知識：</b>'+TIPS[0];
+  clearInterval(loadIv);
+  loadIv = setInterval(()=>{
+    if(i < steps.length-1){
+      steps[i].classList.remove('cur');
+      steps[i].classList.add('done');
+      steps[i].querySelector('.dot').textContent='✓';
+      i++;
+      steps[i].classList.add('cur');
+      document.getElementById('tip').innerHTML = '<b>豆知識：</b>'+TIPS[i%TIPS.length];
+    }
+  }, 1100);
+}
+function stopLoading(){
+  clearInterval(loadIv);
+  document.querySelectorAll('#s-loading .step').forEach(s=>{
+    s.classList.remove('cur'); s.classList.add('done'); s.querySelector('.dot').textContent='✓';
+  });
+}
+function showError(msg){
+  document.getElementById('errMsg').textContent = msg || 'もう一度お試しください。';
+  show('error');
+}
+
+// 実際の解析（/api/analyze を呼ぶ）
+function analyzeImage(dataUrl){
+  startLoading();
+  const minWait = new Promise(res=>setTimeout(res, 1600));
+  fetch('/api/analyze', {
+    method:'POST',
+    headers:{'Content-Type':'application/json'},
+    body: JSON.stringify({ image: dataUrl }),
+  })
+  .then(r=> r.json().catch(()=>({error:'parse',message:'結果を読み取れませんでした'})))
+  .then(j=> minWait.then(()=>{
+    stopLoading();
+    if(j && j.error){ showError(j.message || '解析できませんでした。'); return; }
+    if(!j || !Array.isArray(j.additives)){ showError('解析結果が不完全でした。もう一度お試しください。'); return; }
+    renderResult(j, dataUrl);
+  }))
+  .catch(()=> minWait.then(()=>{
+    stopLoading();
+    showError('通信に失敗しました。電波の良い場所で再度お試しください。');
+  }));
+}
+
+/* ====== イベント ====== */
+let lastImg = null;
+function handleFile(e){
+  const f = e.target.files[0];
+  if(!f) return;
+  const reader = new FileReader();
+  reader.onload = ev=>{
+    lastImg = ev.target.result;
+    analyzeImage(lastImg);
+  };
+  reader.readAsDataURL(f);
+  e.target.value = '';  // 同じ写真を選び直せるように
+}
+document.getElementById('file').addEventListener('change', handleFile);
+document.querySelector('.file-cam').addEventListener('change', handleFile);
+document.querySelector('.file-lib').addEventListener('change', handleFile);
+document.getElementById('demoBtn').addEventListener('click', ()=>{
+  lastImg = null;
+  runLoading(()=> renderResult(JSON.parse(JSON.stringify(SAMPLE)), null));
+});
+document.getElementById('againBtn').addEventListener('click', ()=> show('upload'));
+document.getElementById('errRetry').addEventListener('click', ()=> show('upload'));
+</script>
+</body>
+</html>
