@@ -1,0 +1,15 @@
+{
+  "updated": "2026-06-21",
+  "source": "Open Food Facts + メーカー公式（越さん監修）／リンク=楽天 商品検索API",
+  "categories": {
+    "ham": {
+      "label": "ハム・ベーコン・ウインナー",
+      "products": [
+        { "name": "無塩せきロースハム（テスト）", "maker": "サンプル食品", "adult": 5, "child": 5, "price": 498, "url": "https://item.rakuten.co.jp/example/sample-ham/" }
+      ]
+    },
+    "roe":      { "label": "明太子・たらこ・魚卵", "products": [] },
+    "bread":    { "label": "食パン・パン類", "products": [] },
+    "dressing": { "label": "ドレッシング・調味料", "products": [] }
+  }
+}
