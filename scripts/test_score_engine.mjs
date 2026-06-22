@@ -2,8 +2,8 @@ import assert from 'node:assert/strict';
 import { pathToFileURL } from 'node:url';
 import path from 'node:path';
 
-// score-engine.js を副作用ロード（globalThis.ScoreEngine を設定）
-await import(pathToFileURL(path.resolve('dist-web/score-engine.js')).href);
+// score-engine.js を副作用ロード（globalThis.ScoreEngine を設定）。直下が正・dist-webはコピー
+await import(pathToFileURL(path.resolve('score-engine.js')).href);
 const SE = globalThis.ScoreEngine;
 assert.ok(SE, 'ScoreEngine が globalThis に無い');
 

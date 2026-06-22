@@ -325,6 +325,7 @@
 
 <div class="mock-note">🧪 写真をアップすると実際にAIが解析します（「サンプル結果」はデモ表示）</div>
 
+<script src="score-engine.js"></script>
 <script>
 /* ====== 画面切替 ====== */
 const screens = {
@@ -352,40 +353,8 @@ const LVL_COL = {高:'var(--s1)', 中:'var(--s2)', 低:'var(--s4)'};
 /* ====== HTMLエスケープ ====== */
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
 
-/* ====== 採点ルール（ルーブリック・辛口版／大人と子どもで別） ====== */
-const DEDUCT_ADULT = {高:20, 中:10, 低:2};   // 大人
-const DEDUCT_CHILD = {高:30, 中:16, 低:3};   // 子ども（より厳しく）
-function ptsToStar(pts){
-  pts = Math.max(0, pts);
-  if(pts >= 88) return 5;
-  if(pts >= 68) return 4;
-  if(pts >= 48) return 3;
-  if(pts >= 25) return 2;
-  return 1;
-}
-// 含まれていたら問答無用で★1にする添加物（key=名前に含まれる文字で判定 / why=★1の理由）
-// ※ 越さんの加工食品診断士データに基づく確定基準（2026-06-21）。具体的なkeyほど先に置く。
-const FORCE_ONE = [
-  {key:'亜硝酸',        why:'発色剤。お肉のアミンとくっついて発がん性物質に変わる、って指摘されているんだ'},
-  {key:'OPP',          why:'輸入かんきつの防カビ剤。動物実験で膀胱・腎臓のがんが高い割合で出た、という公的機関の結果があるよ'},
-  {key:'BHA',          why:'酸化防止剤（油の酸化を防ぐ薬）。動物実験で胃にがんが出て「酸化防止剤で最も危険」とも言われているんだ'},
-  {key:'TBZ',          why:'輸入かんきつの防カビ剤。妊婦さんやお腹の赤ちゃんへの催奇形性（生まれつきの異常を起こすこと）が心配されているよ'},
-  {key:'チアベンダゾール', why:'防カビ剤TBZのこと。妊婦さん・胎児への催奇形性（生まれつきの異常）が心配されているよ'},
-  {key:'赤色2号',       why:'合成着色料。アメリカでは使用禁止になっているんだ（発がんの証拠自体は確定的ではないけれど、念のため厳しく見ているよ）'},
-  {key:'赤2',          why:'合成着色料の赤色2号。アメリカでは使用禁止になっているよ'},
-  {key:'カラメル',      why:'カラメル色素のうちⅢ・Ⅳタイプに発がん性の指摘があるんだ。表示では種類を見分けられないから、安全のため厳しめに見ているよ'},
-];
-// マッチした添加物ごとに {name, why} を返す（1添加物につき最初に一致したルール）
-function forceOneHits(additives){
-  const hits = [];
-  (additives||[]).forEach(x=>{
-    const nm = x.name||'';
-    const f = FORCE_ONE.find(f => nm.includes(f.key));
-    if(f) hits.push({ name: nm, why: f.why });
-  });
-  return hits;
-}
-function hasForceOne(additives){ return forceOneHits(additives).length > 0; }
+/* ====== 採点エンジン（score-engine.js から取り込み・採点ロジックの唯一の正） ====== */
+const { computeScores, forceOneHits } = window.ScoreEngine;
 
 // 原材料表示に出ない“かくれ添加物”（分解・洗浄で表示免除）の知識。スコアには影響させず参考として表示。
 // 商品名・カテゴリにキーワードが含まれたら出す（越さんの加工食品診断士データに基づく確定基準 2026-06-21）。
@@ -412,12 +381,6 @@ function hiddenNotes(data){
   return HIDDEN_NOTES.filter(h => h.keys.some(k => hay.includes(k)));
 }
 
-function computeScores(additives){
-  if(hasForceOne(additives)) return { adult: 1, child: 1 };  // 絶対ルール優先
-  let a = 100, c = 100;
-  (additives||[]).forEach(x=>{ a -= (DEDUCT_ADULT[x.level]||0); c -= (DEDUCT_CHILD[x.level]||0); });
-  return { adult: ptsToStar(a), child: ptsToStar(c) };
-}
 function starHtml(n){
   let s=''; for(let i=1;i<=5;i++) s += i<=n ? '★' : '<span class="off">★</span>'; return s;
 }
