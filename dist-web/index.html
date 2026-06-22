@@ -381,6 +381,22 @@ function hiddenNotes(data){
   return HIDDEN_NOTES.filter(h => h.keys.some(k => hay.includes(k)));
 }
 
+/* ====== 代替商品レコメンドのジャンル判定 ====== */
+const RECO_CATEGORIES = {
+  ham:      { label:'ハム・ベーコン・ウインナー', keywords:['ハム','ベーコン','ウインナー','ソーセージ'] },
+  roe:      { label:'明太子・たらこ・魚卵',       keywords:['明太子','たらこ','数の子','いくら','魚卵','すじこ'] },
+  bread:    { label:'食パン・パン類',             keywords:['食パン','菓子パン','ロールパン','コッペパン','パン'] },
+  dressing: { label:'ドレッシング・調味料',       keywords:['ドレッシング','ぽん酢','ポン酢','たれ','タレ','つゆ','めんつゆ'] },
+};
+// 商品名＋カテゴリにキーワードが含まれる最初のジャンルキーを返す（無ければ null）
+function matchRecoCategory(data){
+  const hay = `${(data&&data.name)||''} ${(data&&data.cat)||''}`;
+  for(const key in RECO_CATEGORIES){
+    if(RECO_CATEGORIES[key].keywords.some(k => hay.includes(k))) return key;
+  }
+  return null;
+}
+
 function starHtml(n){
   let s=''; for(let i=1;i<=5;i++) s += i<=n ? '★' : '<span class="off">★</span>'; return s;
 }
