@@ -73,7 +73,7 @@ async function rakutenSearch(keyword, hits) {
       name: it.itemName || '',
       shop: it.shopName || '',
       price: it.itemPrice ?? null,
-      url: it.itemUrl || '',
+      url: (it.itemUrl || '').split('?')[0], // ?rafcid=... 等の追跡パラメータを除去（クリーンな普通リンク）
       caption: it.itemCaption || '',
     };
   }).filter(x => x.name && x.url);
@@ -157,6 +157,8 @@ for (const { key, queries } of categoryQueries()) {
   }
   byCategoryForReview[key] = products;
   console.log(`  → ${products.length}件`);
+  // ジャンルごとに途中保存（終盤で停止してもデータを失わない）
+  fs.writeFileSync('approved_candidates.json', JSON.stringify(byCategoryForReview, null, 2));
 }
 
 fs.writeFileSync('approved_candidates.json', JSON.stringify(byCategoryForReview, null, 2));
