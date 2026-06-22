@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { pathToFileURL } from 'node:url';
 import path from 'node:path';
+import fs from 'node:fs';
 
 // score-engine.js を副作用ロード（globalThis.ScoreEngine を設定）。直下が正・dist-webはコピー
 await import(pathToFileURL(path.resolve('score-engine.js')).href);
@@ -9,7 +10,7 @@ assert.ok(SE, 'ScoreEngine が globalThis に無い');
 
 const cs = SE.computeScores;
 
-// 1) FORCE_ONE 6系統は全て★1
+// 1) FORCE_ONE 6系統（亜硝酸/OPP/BHA/TBZ・チアベンダゾール/赤2・赤色2号/カラメル の代表8表記）は全て★1
 for (const nm of ['亜硝酸Na', '防カビ剤(OPP)', 'BHA', '防カビ剤(TBZ)', 'チアベンダゾール', '赤色2号', '赤2', 'カラメル色素']) {
   assert.deepEqual(cs([{ name: nm, level: '高' }]), { adult: 1, child: 1 }, `${nm} は★1のはず`);
 }
@@ -24,5 +25,17 @@ assert.deepEqual(cs([{ name: 'ビタミンC', level: '低' }]), { adult: 5, chil
 const hits = SE.forceOneHits([{ name: 'カラメル色素', level: '中' }]);
 assert.equal(hits.length, 1);
 assert.match(hits[0].why, /Ⅲ・Ⅳ/);
+
+// 6) 「直下=ソース、dist-web=コピー」が一致していること（ドリフト防止）
+assert.equal(
+  fs.readFileSync('score-engine.js', 'utf8'),
+  fs.readFileSync('dist-web/score-engine.js', 'utf8'),
+  'score-engine.js と dist-web/score-engine.js が不一致（cp で同期し直すこと）'
+);
+assert.equal(
+  fs.readFileSync('recommendations.json', 'utf8'),
+  fs.readFileSync('dist-web/recommendations.json', 'utf8'),
+  'recommendations.json と dist-web/recommendations.json が不一致（cp で同期し直すこと）'
+);
 
 console.log('score-engine: ALL PASS');

@@ -360,6 +360,8 @@ const LVL_COL = {高:'var(--s1)', 中:'var(--s2)', 低:'var(--s4)'};
 
 /* ====== HTMLエスケープ ====== */
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+/* href用: http/https以外のスキーム（javascript: 等）を弾く多層防御 */
+function safeUrl(u){ try{ const r=new URL(u); return (r.protocol==='https:'||r.protocol==='http:') ? u : '#'; }catch(_){ return '#'; } }
 
 /* ====== 採点エンジン（score-engine.js から取り込み・採点ロジックの唯一の正） ====== */
 const { computeScores, forceOneHits } = window.ScoreEngine;
@@ -396,7 +398,9 @@ function hiddenNotes(data){
   return HIDDEN_NOTES.filter(h => h.keys.some(k => hay.includes(k)));
 }
 
-/* ====== 代替商品レコメンドのジャンル判定 ====== */
+/* ====== 代替商品レコメンドのジャンル判定 ======
+ * label は recommendations.json と scripts/build_helpers.mjs(CATEGORY_DEFS) の
+ * 同名キーの label と一致させること（3か所同期）。keywords はアプリ側判定専用。 */
 const RECO_CATEGORIES = {
   ham:      { label:'ハム・ベーコン・ウインナー', keywords:['ハム','ベーコン','ウインナー','ソーセージ'] },
   roe:      { label:'明太子・たらこ・魚卵',       keywords:['明太子','たらこ','数の子','いくら','魚卵','すじこ'] },
@@ -525,8 +529,8 @@ function renderResult(data, imgSrc){
     const prodHtml = prods.map(p => `
       <div class="reco-prod">
         <div class="rp-name">${esc(p.name)}<span class="rp-star">★5</span></div>
-        <div class="rp-meta">${esc(p.maker || '')}${p.price ? ' ／ 楽天 約' + Number(p.price).toLocaleString() + '円' : ''}</div>
-        <a class="rp-link" href="${esc(p.url)}" target="_blank" rel="noopener noreferrer">楽天で見る →</a>
+        <div class="rp-meta">${esc(p.maker || '')}${Number.isFinite(Number(p.price)) && p.price != null ? ' ／ 楽天 約' + Number(p.price).toLocaleString() + '円' : ''}</div>
+        <a class="rp-link" href="${esc(safeUrl(p.url))}" target="_blank" rel="noopener noreferrer">楽天で見る →</a>
       </div>`).join('');
     const tail = prods.length
       ? `<div class="reco-prod-head">同じ${esc(RECO_CATEGORIES[catKey].label)}なら、この★5がおすすめ</div>

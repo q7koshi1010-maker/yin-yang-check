@@ -59,7 +59,7 @@ async function offSearch(query, limit) {
   const url = `https://world.openfoodfacts.org/cgi/search.pl?search_terms=${encodeURIComponent(query)}`
     + `&search_simple=1&action=process&json=1&page_size=${pageSize}`
     + `&fields=product_name,product_name_ja,brands,ingredients_text_ja,ingredients_text,code`;
-  const res = await fetch(url, { headers: { 'User-Agent': 'TruthReader/1.0 (q7koshi1010@gmail.com)' } });
+  const res = await fetch(url, { headers: { 'User-Agent': 'TruthReader/1.0 (q7koshi1010@gmail.com)' }, signal: AbortSignal.timeout(15000) });
   if (!res.ok) throw new Error('OFF search failed ' + res.status);
   const j = await res.json();
   return (j.products || [])
@@ -103,10 +103,11 @@ async function classifyAdditives(ingredients) {
       },
     },
   };
-  const res = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+  const res = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body), signal: AbortSignal.timeout(30000) });
   if (!res.ok) throw new Error('Gemini failed ' + res.status);
   const j = await res.json();
-  const text = j.candidates?.[0]?.content?.parts?.[0]?.text || '{"additives":[]}';
+  const text = j.candidates?.[0]?.content?.parts?.[0]?.text;
+  if (!text) { console.warn('  Gemini応答が空（添加物なし扱い）'); return []; }
   return (JSON.parse(text).additives) || [];
 }
 
@@ -116,7 +117,7 @@ async function rakutenLookup(name) {
   if (!appId || DRY) return null; // 未登録/ドライランは url 無し
   const url = `https://app.rakuten.co.jp/services/api/IchibaItem/Search/20220601`
     + `?applicationId=${appId}&keyword=${encodeURIComponent(name)}&hits=1&availability=1&sort=%2BitemPrice`;
-  const res = await fetch(url);
+  const res = await fetch(url, { signal: AbortSignal.timeout(15000) });
   if (!res.ok) return null;
   const j = await res.json();
   const item = j.Items?.[0]?.Item;
