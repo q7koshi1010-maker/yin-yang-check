@@ -1,15 +1,122 @@
 {
-  "updated": "2026-06-21",
-  "source": "Open Food Facts + メーカー公式（越さん監修）／リンク=楽天 商品検索API",
+  "updated": "2026-06-22",
+  "source": "楽天市場（越さん監修）／原材料はGeminiで判定し大人＆子ども★5のみ採用",
   "categories": {
     "ham": {
       "label": "ハム・ベーコン・ウインナー",
       "products": [
-        { "name": "無塩せきロースハム（テスト）", "maker": "サンプル食品", "adult": 5, "child": 5, "price": 498, "url": "https://item.rakuten.co.jp/example/sample-ham/" }
+        {
+          "name": "無塩せき 国産ハム・ソーセージセット（5種）",
+          "maker": "ミートファクトリー",
+          "adult": 5,
+          "child": 5,
+          "price": 3980,
+          "url": "https://item.rakuten.co.jp/kurogewagyu-kitagawa/196021113/"
+        },
+        {
+          "name": "無添加 選べるハム・ソーセージ 6品セット",
+          "maker": "SAITOHAM（氷温熟成）",
+          "adult": 5,
+          "child": 5,
+          "price": 4115,
+          "url": "https://item.rakuten.co.jp/saito-ham/5476/"
+        },
+        {
+          "name": "伊豆沼ハム 無塩せき やさしさセット（発色剤・結着剤不使用）",
+          "maker": "伊豆沼農産",
+          "adult": 5,
+          "child": 5,
+          "price": 5670,
+          "url": "https://item.rakuten.co.jp/izunuma/rkt-yi-38a/"
+        }
       ]
     },
-    "roe":      { "label": "明太子・たらこ・魚卵", "products": [] },
-    "bread":    { "label": "食パン・パン類", "products": [] },
-    "dressing": { "label": "ドレッシング・調味料", "products": [] }
+    "roe": {
+      "label": "明太子・たらこ・魚卵",
+      "products": [
+        {
+          "name": "北海道産 無着色たらこ",
+          "maker": "丸鮮道場水産",
+          "adult": 5,
+          "child": 5,
+          "price": 2646,
+          "url": "https://item.rakuten.co.jp/michiba-suisan/hmt/"
+        },
+        {
+          "name": "麻布島崎屋 無添加・無着色たらこ 150g",
+          "maker": "麻布島崎屋",
+          "adult": 5,
+          "child": 5,
+          "price": 2920,
+          "url": "https://item.rakuten.co.jp/shimazakiya/1010005_1/"
+        },
+        {
+          "name": "無添加 味付け数の子 500g",
+          "maker": "こだわり食材マーケット",
+          "adult": 5,
+          "child": 5,
+          "price": 5184,
+          "url": "https://item.rakuten.co.jp/shokuzai-market/10002132/"
+        }
+      ]
+    },
+    "bread": {
+      "label": "食パン・パン類",
+      "products": [
+        {
+          "name": "全粒粉100% 食パン（九州産小麦・無添加）",
+          "maker": "ベーシックベーカリー",
+          "adult": 5,
+          "child": 5,
+          "price": 3980,
+          "url": "https://item.rakuten.co.jp/basicbakery/zenryu100/"
+        },
+        {
+          "name": "Panya芦屋 プレミアム食パン 1.5斤×2",
+          "maker": "Panya芦屋",
+          "adult": 5,
+          "child": 5,
+          "price": 3240,
+          "url": "https://item.rakuten.co.jp/otoshuclub/8500581/"
+        },
+        {
+          "name": "塩ぬき屋 無塩パン（保存料・乳化剤・イーストフード不使用）",
+          "maker": "減塩・無塩専門店",
+          "adult": 5,
+          "child": 5,
+          "price": 1575,
+          "url": "https://item.rakuten.co.jp/muen-genen/ms0071/"
+        }
+      ]
+    },
+    "dressing": {
+      "label": "ドレッシング・調味料",
+      "products": [
+        {
+          "name": "フォロのドレッシング 330ml×2（化学調味料無添加）",
+          "maker": "サンキュー社",
+          "adult": 5,
+          "child": 5,
+          "price": 1640,
+          "url": "https://item.rakuten.co.jp/imon/49649501101192/"
+        },
+        {
+          "name": "マルシマ ごまドレッシング（金胡麻）280ml",
+          "maker": "純正食品マルシマ",
+          "adult": 5,
+          "child": 5,
+          "price": 724,
+          "url": "https://item.rakuten.co.jp/mugigokoro/4906657360008/"
+        },
+        {
+          "name": "オーサワ 和風ドレッシング 200ml",
+          "maker": "オーサワジャパン",
+          "adult": 5,
+          "child": 5,
+          "price": 658,
+          "url": "https://item.rakuten.co.jp/mugigokoro/4932828001586/"
+        }
+      ]
+    }
   }
 }
