@@ -1,0 +1,14 @@
+{
+  "name": "Truth Reader（食品の真実を）",
+  "short_name": "Truth Reader",
+  "description": "原材料を撮るだけで添加物をやさしく解説し、商品を5段階で評価します。",
+  "start_url": "./truth-reader-web.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#1b4d34",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" }
+  ]
+}
