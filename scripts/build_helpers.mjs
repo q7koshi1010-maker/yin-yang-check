@@ -1,15 +1,16 @@
 // 収集スクリプトの純粋関数（外部I/Oを持たない＝テスト可能）
 
-// 4ジャンルのOFF検索キーワード（日本語・カテゴリ寄せ）
+// 4ジャンルの楽天検索キーワード（添加物が少なそうな商品を狙い撃ち）と表示ラベル
 export const CATEGORY_DEFS = {
-  ham:      { label: 'ハム・ベーコン・ウインナー', query: 'ハム' },
-  roe:      { label: '明太子・たらこ・魚卵',       query: '明太子' },
-  bread:    { label: '食パン・パン類',             query: '食パン' },
-  dressing: { label: 'ドレッシング・調味料',       query: 'ドレッシング' },
+  ham:      { label: 'ハム・ベーコン・ウインナー', queries: ['無塩せき ハム', '無塩せき ベーコン', '無添加 ウインナー'] },
+  roe:      { label: '明太子・たらこ・魚卵',       queries: ['無着色 明太子', '無着色 たらこ', '無添加 数の子'] },
+  bread:    { label: '食パン・パン類',             queries: ['無添加 食パン', 'イーストフード不使用 食パン'] },
+  dressing: { label: 'ドレッシング・調味料',       queries: ['無添加 ドレッシング', '無添加 ぽん酢', '無添加 めんつゆ'] },
 };
 
+// [{ key, queries:[...] }] を返す
 export function categoryQueries() {
-  return Object.entries(CATEGORY_DEFS).map(([key, v]) => ({ key, query: v.query }));
+  return Object.entries(CATEGORY_DEFS).map(([key, v]) => ({ key, queries: v.queries }));
 }
 
 export function isStarFive(scores) {
@@ -31,7 +32,7 @@ export function assembleRecoJson(updated, byCategory) {
   }
   return {
     updated,
-    source: 'Open Food Facts + メーカー公式（越さん監修）／リンク=楽天 商品検索API',
+    source: '楽天市場（越さん監修）／原材料はGeminiで判定し大人＆子ども★5のみ採用',
     categories,
   };
 }

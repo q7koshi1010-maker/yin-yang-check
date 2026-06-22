@@ -7,10 +7,10 @@ assert.equal(isStarFive({ adult: 5, child: 4 }), false);
 assert.equal(isStarFive({ adult: 4, child: 5 }), false);
 assert.equal(isStarFive(null), false);
 
-// categoryQueries
+// categoryQueries: 各ジャンルに楽天検索キーワード配列を持つ
 const q = categoryQueries();
 assert.equal(q.length, 4);
-assert.ok(q.every(x => x.key && x.query));
+assert.ok(q.every(x => x.key && Array.isArray(x.queries) && x.queries.length > 0));
 
 // assembleRecoJson: url 無し商品は除外、4ジャンル必ず存在、内部フィールドは出さない
 const out = assembleRecoJson('2026-06-21', {

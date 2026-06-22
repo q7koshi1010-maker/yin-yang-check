@@ -1,15 +1,15 @@
-/* ★5代替商品DBビルダー（手元で実行・本番には乗らない）
+/* ★5代替商品DBビルダー（楽天入口方式・手元で実行・本番には乗らない）
+ * 流れ: 楽天を「無添加/無塩せき」等で検索 → 商品説明文の原材料をGeminiで判定 → 採点 → 大人&子ども★5のみ採用
+ *      （楽天発なので販売ページURL・価格は最初から付く。原材料が説明文に無い商品は安全のため不採用）
  * 使い方:
- *   node scripts/build_recommendations.mjs            # 全ジャンル
- *   node scripts/build_recommendations.mjs --limit 5  # 各ジャンル5件まで（動作確認）
- *   node scripts/build_recommendations.mjs --dry-run  # 楽天照合をスキップ（url無し＝最終的に除外される）
+ *   node scripts/build_recommendations.mjs               # 全ジャンル（各ジャンル★5を最大8件まで）
+ *   node scripts/build_recommendations.mjs --limit 5     # 各ジャンルで残す★5の上限を変更
+ *   node scripts/build_recommendations.mjs --finalize approved_candidates.json  # レビュー済みを確定出力
  * 必要:
- *   .env に GEMINI_API_KEY（必須）、RAKUTEN_APP_ID＋RAKUTEN_ACCESS_KEY（楽天照合する場合）
+ *   .env に GEMINI_API_KEY（必須）、RAKUTEN_APP_ID＋RAKUTEN_ACCESS_KEY（必須）
  *   ※ 楽天は「API/バックエンドサービス」型で登録し、許可IPに実行マシンのグローバルIPv4を登録すること。
  * 出力:
- *   approved_candidates.json … 越さんレビュー用の全候補（★5のみ）
- *   ↑から不要行を削って確定したら、--finalize で recommendations.json を書き出す:
- *   node scripts/build_recommendations.mjs --finalize approved_candidates.json
+ *   approved_candidates.json … 越さんレビュー用の全★5候補（不要行を削ってから --finalize）
  */
 import fs from 'node:fs';
 import path from 'node:path';
@@ -36,10 +36,9 @@ await import(pathToFileURL(path.resolve('score-engine.js')).href);
 const SE = globalThis.ScoreEngine;
 
 const args = process.argv.slice(2);
-const getFlag = (name) => args.includes(name);
 const getOpt = (name) => { const i = args.indexOf(name); return i >= 0 ? args[i + 1] : null; };
-const LIMIT = Number(getOpt('--limit') || 0) || Infinity;
-const DRY = getFlag('--dry-run');
+const KEEP = Number(getOpt('--limit') || 0) || 8;   // 各ジャンルで残す★5の上限
+const HITS = 20;                                     // 1検索あたりの取得件数
 
 // --finalize モード: レビュー済みJSONから recommendations.json を出力して終了
 const finalizeFrom = getOpt('--finalize');
@@ -47,7 +46,6 @@ if (finalizeFrom) {
   const approved = JSON.parse(fs.readFileSync(finalizeFrom, 'utf8')); // {ham:[...],roe:[...],...}
   const byCategory = {};
   for (const key of Object.keys(CATEGORY_DEFS)) byCategory[key] = { products: approved[key] || [] };
-  // 当日日付を引数で渡せない環境向けに固定したくないので、--finalize 時のみ new Date を使う（ビルド成果物のため再現性は不要）
   const today = new Date().toISOString().slice(0, 10);
   const json = assembleRecoJson(today, byCategory);
   fs.writeFileSync('recommendations.json', JSON.stringify(json, null, 2) + '\n');
@@ -58,43 +56,50 @@ if (finalizeFrom) {
 
 const sleep = (ms) => new Promise(r => setTimeout(r, ms));
 
-// --- Open Food Facts 検索 ---
-async function offSearch(query, limit) {
-  const pageSize = Math.min(limit === Infinity ? 50 : limit * 3, 100);
-  const url = `https://world.openfoodfacts.org/cgi/search.pl?search_terms=${encodeURIComponent(query)}`
-    + `&search_simple=1&action=process&json=1&page_size=${pageSize}`
-    + `&fields=product_name,product_name_ja,brands,ingredients_text_ja,ingredients_text,code`;
-  const res = await fetch(url, { headers: { 'User-Agent': 'TruthReader/1.0 (q7koshi1010@gmail.com)' }, signal: AbortSignal.timeout(15000) });
-  if (!res.ok) throw new Error('OFF search failed ' + res.status);
+// --- 楽天 商品検索（説明文 itemCaption 付き） ---
+async function rakutenSearch(keyword, hits) {
+  const appId = process.env.RAKUTEN_APP_ID;
+  const accessKey = process.env.RAKUTEN_ACCESS_KEY;
+  if (!appId || !accessKey) throw new Error('RAKUTEN_APP_ID / RAKUTEN_ACCESS_KEY 未設定');
+  const url = `https://openapi.rakuten.co.jp/ichibams/api/IchibaItem/Search/20260401`
+    + `?applicationId=${encodeURIComponent(appId)}&accessKey=${encodeURIComponent(accessKey)}`
+    + `&keyword=${encodeURIComponent(keyword)}&hits=${hits}&availability=1`;
+  const res = await fetch(url, { signal: AbortSignal.timeout(15000) });
+  if (!res.ok) throw new Error('楽天検索失敗 ' + res.status);
   const j = await res.json();
-  return (j.products || [])
-    .map(p => ({
-      name: p.product_name_ja || p.product_name || '',
-      maker: (p.brands || '').split(',')[0].trim(),
-      ingredients: p.ingredients_text_ja || p.ingredients_text || '',
-      code: p.code || '',
-    }))
-    .filter(p => p.name && p.ingredients);
+  return (j.Items || []).map(w => {
+    const it = w.Item || w;
+    return {
+      name: it.itemName || '',
+      shop: it.shopName || '',
+      price: it.itemPrice ?? null,
+      url: it.itemUrl || '',
+      caption: it.itemCaption || '',
+    };
+  }).filter(x => x.name && x.url);
 }
 
-// --- Gemini で添加物を {name,level} に分解（_worker.js の PROMPT と同期させること） ---
-const GEMINI_PROMPT = `次の食品の「原材料名」テキストから、添加物だけを抽出し、各添加物に注目度(高/中/低)を付けてJSONで返して。
+// --- Gemini: 商品説明文から原材料を見つけて添加物判定（原材料が無ければ found:false） ---
+const GEMINI_PROMPT = `次は楽天市場の商品説明文です。この中に「原材料名」（または「原材料」「名称・原材料」）の記載があれば、そこに書かれた添加物だけを抽出し、各添加物に注目度(高/中/低)を付けてください。
+重要: 原材料の記載が見当たらない場合は、推測で補完せず found を false にしてください。記載がある場合のみ found を true にします。
+食品そのものの材料（豚肉・砂糖・小麦粉・卵・米など）は添加物に含めない。
 判定基準: 高=発がん性・毒性・行動への影響・海外規制例がある（例: 亜硝酸Na、タール色素=赤色○号青色○号、安息香酸、ソルビン酸、BHA/BHT、臭素酸カリウム、サッカリン、合成甘味料、合成香料）。中=摂りすぎ注意（例: リン酸塩、カラメル色素、乳化剤、pH調整剤、加工でん粉、増粘多糖類の一部）。低=自然由来・一般的（例: 調味料(アミノ酸等)、クエン酸、ビタミンC、にがり、ペクチン）。迷ったら高い方へ。
-食品そのものの材料（豚肉・砂糖・小麦粉など）は含めない。JSONのみ出力:
-{"additives":[{"name":"...","level":"高|中|低"}]}
-原材料名: `;
+JSONのみ出力:
+{"found": true/false, "additives":[{"name":"...","level":"高|中|低"}]}
+商品説明文: `;
 
-async function classifyAdditives(ingredients) {
+async function classifyFromCaption(caption) {
   const key = process.env.GEMINI_API_KEY;
   if (!key) throw new Error('GEMINI_API_KEY 未設定');
   const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${key}`;
   const body = {
-    contents: [{ parts: [{ text: GEMINI_PROMPT + ingredients }] }],
+    contents: [{ parts: [{ text: GEMINI_PROMPT + caption.slice(0, 6000) }] }],
     generationConfig: {
       responseMimeType: 'application/json',
       responseSchema: {
         type: 'object',
         properties: {
+          found: { type: 'boolean' },
           additives: {
             type: 'array',
             items: {
@@ -104,7 +109,7 @@ async function classifyAdditives(ingredients) {
             },
           },
         },
-        required: ['additives'],
+        required: ['found', 'additives'],
       },
     },
   };
@@ -112,58 +117,48 @@ async function classifyAdditives(ingredients) {
   if (!res.ok) throw new Error('Gemini failed ' + res.status);
   const j = await res.json();
   const text = j.candidates?.[0]?.content?.parts?.[0]?.text;
-  if (!text) { console.warn('  Gemini応答が空（添加物なし扱い）'); return []; }
-  return (JSON.parse(text).additives) || [];
-}
-
-// --- 楽天 商品検索API で販売ページ照合 ---
-async function rakutenLookup(name) {
-  const appId = process.env.RAKUTEN_APP_ID;
-  const accessKey = process.env.RAKUTEN_ACCESS_KEY;
-  if (!appId || !accessKey || DRY) return null; // 鍵未設定/ドライランは url 無し
-  // 新方式エンドポイント（applicationId=UUID＋accessKey が必須）
-  const url = `https://openapi.rakuten.co.jp/ichibams/api/IchibaItem/Search/20260401`
-    + `?applicationId=${encodeURIComponent(appId)}&accessKey=${encodeURIComponent(accessKey)}`
-    + `&keyword=${encodeURIComponent(name)}&hits=1&availability=1&sort=%2BitemPrice`;
-  const res = await fetch(url, { signal: AbortSignal.timeout(15000) });
-  if (!res.ok) { console.warn('  楽天API失敗:', res.status); return null; }
-  const j = await res.json();
-  const item = j.Items?.[0]?.Item || j.Items?.[0] || null; // 旧/新どちらの応答形でも拾う
-  if (!item) return null;
-  return { url: item.itemUrl, price: item.itemPrice, rakutenName: item.itemName };
+  if (!text) { console.warn('  Gemini応答が空'); return { found: false, additives: [] }; }
+  const o = JSON.parse(text);
+  return { found: !!o.found, additives: o.additives || [] };
 }
 
 // --- メイン ---
 const byCategoryForReview = {};
-for (const { key, query } of categoryQueries()) {
-  console.log(`\n=== ${CATEGORY_DEFS[key].label} (${query}) ===`);
+for (const { key, queries } of categoryQueries()) {
+  console.log(`\n=== ${CATEGORY_DEFS[key].label} ===`);
   const products = [];
-  let candidates;
-  try { candidates = await offSearch(query, LIMIT); }
-  catch (e) { console.warn('  OFF検索失敗:', e.message); byCategoryForReview[key] = []; continue; }
-
-  let count = 0;
-  for (const c of candidates) {
-    if (count >= LIMIT) break;
-    count++;
-    let additives;
-    try { additives = await classifyAdditives(c.ingredients); }
-    catch (e) { console.warn('  Gemini失敗:', c.name, e.message); continue; }
-    const scores = SE.computeScores(additives);
-    if (!isStarFive(scores)) continue;             // 大人&子ども両方★5のみ
-    const rk = await rakutenLookup(c.name);
-    products.push({
-      name: c.name, maker: c.maker, adult: 5, child: 5,
-      price: rk?.price ?? null, url: rk?.url ?? null,
-      _ingredients: c.ingredients,                  // レビュー用（最終JSONには出さない）
-    });
-    console.log(`  ★5: ${c.name}${rk ? ' [楽天OK]' : ' [楽天なし]'}`);
-    await sleep(1100);                              // OFF/楽天/Geminiのレート配慮
+  const seen = new Set();
+  for (const q of queries) {
+    if (products.length >= KEEP) break;
+    let items;
+    try { items = await rakutenSearch(q, HITS); }
+    catch (e) { console.warn(`  楽天検索失敗(${q}):`, e.message); continue; }
+    await sleep(1200); // 楽天レート配慮（1秒1回）
+    for (const it of items) {
+      if (products.length >= KEEP) break;
+      if (seen.has(it.url)) continue;
+      seen.add(it.url);
+      if (it.name.includes('ふるさと納税')) continue; // 寄付・価格が誤解を招くため不採用
+      if (!it.caption) continue;            // 説明文なし→原材料も無いので飛ばす
+      let cls;
+      try { cls = await classifyFromCaption(it.caption); }
+      catch (e) { console.warn('  Gemini失敗:', it.name.slice(0, 20), e.message); continue; }
+      if (!cls.found) continue;             // 原材料が確認できない→安全のため不採用
+      const scores = SE.computeScores(cls.additives);
+      if (!isStarFive(scores)) continue;    // 大人&子ども両方★5のみ
+      products.push({
+        name: it.name, maker: it.shop, adult: 5, child: 5,
+        price: it.price, url: it.url,
+        _additives: cls.additives.map(a => `${a.name}(${a.level})`).join(', ') || '添加物なし',
+      });
+      console.log(`  ★5: ${it.name.slice(0, 36)} ¥${it.price}`);
+      await sleep(800);                     // Gemini/全体ペース配慮
+    }
   }
   byCategoryForReview[key] = products;
+  console.log(`  → ${products.length}件`);
 }
 
-// レビュー用に全★5候補を書き出し（越さんが不要行を削る）
 fs.writeFileSync('approved_candidates.json', JSON.stringify(byCategoryForReview, null, 2));
 console.log('\napproved_candidates.json を書き出しました。越さんが確認・不要行を削除後、');
 console.log('node scripts/build_recommendations.mjs --finalize approved_candidates.json で recommendations.json を確定します。');
