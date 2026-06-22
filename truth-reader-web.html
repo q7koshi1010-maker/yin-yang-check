@@ -320,14 +320,6 @@
 
     <div id="recoBox"></div>
 
-    <div class="share">
-      <p>この結果をシェアする</p>
-      <div class="share-btns">
-        <button class="sb-x" onclick="shareX()">𝕏でシェア</button>
-        <button class="sb-line" onclick="shareLine()">LINEで送る</button>
-      </div>
-    </div>
-
     <div class="disclaimer">
       ※本評価は原材料表示にもとづくAIの参考情報です。安全性を断定するものではなく、医学的・栄養学的助言に代わるものではありません。
     </div>
@@ -453,25 +445,7 @@ const SAMPLE = {
 };
 
 /* ====== 結果レンダリング ====== */
-/* ====== シェア（X / LINE） ====== */
-const APP_URL = 'https://truth-reader.pages.dev';
-let lastResult = null;                       // 直近の解析結果（シェア文の組み立て用）
-function buildShareText(){
-  if(!lastResult) return '食品分析AI「Truth Reader」で、原材料を撮るだけで添加物をやさしくチェック📷';
-  const a = lastResult.score, c = lastResult.scoreChild;
-  return `「${lastResult.name}」を食品分析AI「Truth Reader」で調べたら、大人★${a}・子ども★${c}（5段階）でした。原材料を撮るだけで添加物がわかるよ📷`;
-}
-function shareX(){
-  const u = `https://twitter.com/intent/tweet?text=${encodeURIComponent(buildShareText())}&url=${encodeURIComponent(APP_URL)}`;
-  window.open(u, '_blank', 'noopener,noreferrer');
-}
-function shareLine(){
-  const u = `https://line.me/R/msg/text/?${encodeURIComponent(buildShareText() + '\n' + APP_URL)}`;
-  window.open(u, '_blank', 'noopener,noreferrer');
-}
-
 function renderResult(data, imgSrc){
-  lastResult = data;                         // シェア用に保持
   document.getElementById('rImg').src = imgSrc || 'data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64"><rect width="64" height="64" fill="%23dde6ec"/><text x="32" y="40" font-size="28" text-anchor="middle">🍖</text></svg>';
   document.getElementById('rName').textContent = data.name;
   document.getElementById('rCat').textContent  = data.cat;
