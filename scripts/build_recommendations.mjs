@@ -4,7 +4,8 @@
  *   node scripts/build_recommendations.mjs --limit 5  # 各ジャンル5件まで（動作確認）
  *   node scripts/build_recommendations.mjs --dry-run  # 楽天照合をスキップ（url無し＝最終的に除外される）
  * 必要:
- *   .env に GEMINI_API_KEY（必須）、RAKUTEN_APP_ID（楽天照合する場合）
+ *   .env に GEMINI_API_KEY（必須）、RAKUTEN_APP_ID＋RAKUTEN_ACCESS_KEY（楽天照合する場合）
+ *   ※ 楽天は「API/バックエンドサービス」型で登録し、許可IPに実行マシンのグローバルIPv4を登録すること。
  * 出力:
  *   approved_candidates.json … 越さんレビュー用の全候補（★5のみ）
  *   ↑から不要行を削って確定したら、--finalize で recommendations.json を書き出す:
@@ -12,8 +13,12 @@
  */
 import fs from 'node:fs';
 import path from 'node:path';
+import dns from 'node:dns';
 import { pathToFileURL } from 'node:url';
 import { categoryQueries, isStarFive, assembleRecoJson, CATEGORY_DEFS } from './build_helpers.mjs';
+
+// 楽天の許可IPはIPv4で登録するため、外部APIへの接続をIPv4優先にする
+dns.setDefaultResultOrder('ipv4first');
 
 // --- .env 簡易ローダ（依存なし） ---
 function loadEnv() {
@@ -114,13 +119,16 @@ async function classifyAdditives(ingredients) {
 // --- 楽天 商品検索API で販売ページ照合 ---
 async function rakutenLookup(name) {
   const appId = process.env.RAKUTEN_APP_ID;
-  if (!appId || DRY) return null; // 未登録/ドライランは url 無し
-  const url = `https://app.rakuten.co.jp/services/api/IchibaItem/Search/20220601`
-    + `?applicationId=${appId}&keyword=${encodeURIComponent(name)}&hits=1&availability=1&sort=%2BitemPrice`;
+  const accessKey = process.env.RAKUTEN_ACCESS_KEY;
+  if (!appId || !accessKey || DRY) return null; // 鍵未設定/ドライランは url 無し
+  // 新方式エンドポイント（applicationId=UUID＋accessKey が必須）
+  const url = `https://openapi.rakuten.co.jp/ichibams/api/IchibaItem/Search/20260401`
+    + `?applicationId=${encodeURIComponent(appId)}&accessKey=${encodeURIComponent(accessKey)}`
+    + `&keyword=${encodeURIComponent(name)}&hits=1&availability=1&sort=%2BitemPrice`;
   const res = await fetch(url, { signal: AbortSignal.timeout(15000) });
-  if (!res.ok) return null;
+  if (!res.ok) { console.warn('  楽天API失敗:', res.status); return null; }
   const j = await res.json();
-  const item = j.Items?.[0]?.Item;
+  const item = j.Items?.[0]?.Item || j.Items?.[0] || null; // 旧/新どちらの応答形でも拾う
   if (!item) return null;
   return { url: item.itemUrl, price: item.itemPrice, rakutenName: item.itemName };
 }
