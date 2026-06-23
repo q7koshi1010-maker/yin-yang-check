@@ -334,6 +334,7 @@
 <div class="mock-note">🧪 写真をアップすると実際にAIが解析します（「サンプル結果」はデモ表示）</div>
 
 <script src="score-engine.js"></script>
+<script src="additive-dict.js"></script>
 <script>
 /* ====== 画面切替 ====== */
 const screens = {
@@ -372,6 +373,13 @@ fetch('recommendations.json')
   .then(r => r.ok ? r.json() : Promise.reject(r.status))
   .then(j => { RECO_DB = j; })
   .catch(e => { console.warn('recommendations.json 読み込み失敗（タイプ名表示にフォールバック）', e); });
+
+/* ====== 添加物 高/中/低 辞書（起動時に読み込み・失敗してもGemini判定にフォールバック） ====== */
+let ADDITIVE_DICT = null;
+fetch('additive-levels.json')
+  .then(r => r.ok ? r.json() : Promise.reject(r.status))
+  .then(j => { ADDITIVE_DICT = j; })
+  .catch(e => { console.warn('additive-levels.json 読み込み失敗（Gemini判定にフォールバック）', e); });
 
 // 原材料表示に出ない“かくれ添加物”（分解・洗浄で表示免除）の知識。スコアには影響させず参考として表示。
 // 商品名・カテゴリにキーワードが含まれたら出す（越さんの加工食品診断士データに基づく確定基準 2026-06-21）。
@@ -450,7 +458,10 @@ function renderResult(data, imgSrc){
   document.getElementById('rName').textContent = data.name;
   document.getElementById('rCat').textContent  = data.cat;
 
-  const sc = computeScores(data.additives);
+  const adds = (ADDITIVE_DICT && window.AdditiveDict)
+    ? window.AdditiveDict.applyAdditiveDict(data.additives, ADDITIVE_DICT)
+    : data.additives;
+  const sc = computeScores(adds);
   data.score = sc.adult;          // 互換用（代替品トリガー等）
   data.scoreChild = sc.child;
   const aDef = SCORE_DEF[sc.adult], cDef = SCORE_DEF[sc.child];
@@ -474,7 +485,7 @@ function renderResult(data, imgSrc){
 
   // 一発★1（FORCE_ONE）の理由バナー
   const forceBox = document.getElementById('forceBox');
-  const hits = forceOneHits(data.additives);
+  const hits = forceOneHits(adds);
   if(hits.length){
     forceBox.innerHTML =
       `<div class="force-box">
@@ -485,10 +496,10 @@ function renderResult(data, imgSrc){
     forceBox.innerHTML = '';
   }
 
-  document.getElementById('addCount').textContent = data.additives.length + '件';
+  document.getElementById('addCount').textContent = adds.length + '件';
   const list = document.getElementById('addList');
   list.innerHTML = '';
-  data.additives.forEach(a=>{
+  adds.forEach(a=>{
     const el = document.createElement('div');
     el.className = 'add-card';
     el.style.setProperty('--lvl', LVL_COL[a.level]);
