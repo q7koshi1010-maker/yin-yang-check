@@ -1,0 +1,12 @@
+{
+  "updated": "2026-06-23",
+  "source": "越さんの加工食品診断士データ（seed・暫定／本投入は別フェーズ）",
+  "additives": [
+    { "name": "ソルビン酸K", "match": ["ソルビン酸"], "level": "高", "reason": "保存料。動物実験で成長抑制などの報告がある。", "source": "watanabe(seed)" },
+    { "name": "安息香酸Na", "match": ["安息香酸"], "level": "高", "reason": "保存料。ビタミンCと反応してベンゼンが生じる指摘。", "source": "watanabe(seed)" },
+    { "name": "リン酸塩", "match": ["リン酸塩", "リン酸Na", "リン酸ナトリウム"], "level": "中", "reason": "結着剤。摂りすぎでカルシウムの吸収を妨げる指摘。", "source": "kouza(seed)" },
+    { "name": "乳化剤", "match": ["乳化剤"], "level": "中", "reason": "一括名で詳細不明な場合があり、頻繁な摂取は気にしたい。", "source": "kouza(seed)" },
+    { "name": "調味料(アミノ酸等)", "match": ["調味料(アミノ酸", "調味料（アミノ酸"], "level": "低", "reason": "うま味調味料。通常量なら安全性評価は確立。", "source": "kouza(seed)" },
+    { "name": "ビタミンC", "match": ["ビタミンC", "アスコルビン酸"], "level": "低", "reason": "酸化防止・栄養強化。安全性は高い。", "source": "kouza(seed)" }
+  ]
+}
