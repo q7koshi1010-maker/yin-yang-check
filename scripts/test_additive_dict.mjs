@@ -51,8 +51,4 @@ for (const e of dict.additives) {
 const first = dict.additives[0];
 assert.equal(AD.lookupLevel(first.match[0], dict), first.level, '実データ先頭が引ける');
 
-// ===== 直下=dist-webコピー一致 =====
-assert.equal(fs.readFileSync('additive-dict.js', 'utf8'), fs.readFileSync('dist-web/additive-dict.js', 'utf8'), 'additive-dict.js 不一致(cpで同期)');
-assert.equal(fs.readFileSync('additive-levels.json', 'utf8'), fs.readFileSync('dist-web/additive-levels.json', 'utf8'), 'additive-levels.json 不一致(cpで同期)');
-
 console.log('additive-dict: ALL PASS (実データ ' + dict.additives.length + '件 検証込み)');

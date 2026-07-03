@@ -5,4 +5,5 @@ cd "$(dirname "$0")/.."
 node scripts/test_score_engine.mjs
 node scripts/test_build_helpers.mjs
 node scripts/test_additive_dict.mjs
+node scripts/test_dist_sync.mjs
 echo "test_all: ALL PASS"
