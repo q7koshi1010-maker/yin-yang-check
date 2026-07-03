@@ -35,6 +35,8 @@ loadEnv();
 await import(pathToFileURL(path.resolve('score-engine.js')).href);
 const SE = globalThis.ScoreEngine;
 
+const GEMINI_MODEL = 'gemini-2.5-flash';   // _worker.js の MODEL と合わせる
+
 const args = process.argv.slice(2);
 const getOpt = (name) => { const i = args.indexOf(name); return i >= 0 ? args[i + 1] : null; };
 const KEEP = Number(getOpt('--limit') || 0) || 8;   // 各ジャンルで残す★5の上限
@@ -91,7 +93,7 @@ JSONのみ出力:
 async function classifyFromCaption(caption) {
   const key = process.env.GEMINI_API_KEY;
   if (!key) throw new Error('GEMINI_API_KEY 未設定');
-  const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${key}`;
+  const url = `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent?key=${key}`;
   const body = {
     contents: [{ parts: [{ text: GEMINI_PROMPT + caption.slice(0, 6000) }] }],
     generationConfig: {
