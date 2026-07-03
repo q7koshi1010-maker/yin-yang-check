@@ -5,8 +5,12 @@
  * - 直下とdist-webの両方へ書き出し。
  */
 import fs from 'node:fs';
+import path from 'node:path';
+import { pathToFileURL } from 'node:url';
 
-const FORCE_KEYS = ['亜硝酸', 'OPP', 'BHA', 'TBZ', 'チアベンダゾール', '赤2', '赤色2号', 'カラメル'];
+// FORCE_ONE(★1)キーの唯一の正は score-engine.js。副作用ロードして流用する。
+await import(pathToFileURL(path.resolve('score-engine.js')).href);
+const FORCE_KEYS = globalThis.ScoreEngine.FORCE_ONE.map(f => f.key);
 const LEVELS = ['高', '中', '低'];
 
 const src = JSON.parse(fs.readFileSync('additives-verified.json', 'utf8'));

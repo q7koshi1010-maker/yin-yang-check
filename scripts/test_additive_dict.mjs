@@ -35,7 +35,7 @@ assert.deepEqual(SE.computeScores([{ name: '乳化剤', level: '低' }]), { adul
 // ===== 実データ additive-levels.json の妥当性検証 =====
 const dict = JSON.parse(fs.readFileSync('additive-levels.json', 'utf8'));
 assert.ok(Array.isArray(dict.additives) && dict.additives.length > 0, 'additives配列が空でない');
-const FORCE_KEYS = ['亜硝酸', 'OPP', 'BHA', 'TBZ', 'チアベンダゾール', '赤2', '赤色2号', 'カラメル'];
+const FORCE_KEYS = SE.FORCE_ONE.map(f => f.key);
 const names = new Set();
 for (const e of dict.additives) {
   assert.ok(e.name, 'name必須: ' + JSON.stringify(e).slice(0, 50));
