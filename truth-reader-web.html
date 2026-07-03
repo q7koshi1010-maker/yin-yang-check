@@ -455,8 +455,6 @@ function renderResult(data, imgSrc){
     ? window.AdditiveDict.applyAdditiveDict(data.additives, ADDITIVE_DICT)
     : data.additives;
   const sc = computeScores(adds);
-  data.score = sc.adult;          // 互換用（代替品トリガー等）
-  data.scoreChild = sc.child;
   const aDef = SCORE_DEF[sc.adult], cDef = SCORE_DEF[sc.child];
 
   const box = document.getElementById('score2box');
@@ -524,7 +522,7 @@ function renderResult(data, imgSrc){
   // まとめ代替品レコメンド（商品まるごと単位 ＋ ★5実商品）
   const recoBox = document.getElementById('recoBox');
   const r = data.recommend;
-  if(r && r.altType && Math.min(data.score, data.scoreChild) <= 3){
+  if(r && r.altType && Math.min(sc.adult, sc.child) <= 3){
     const catKey = matchRecoCategory(data);
     const prods = ((RECO_DB && RECO_DB.categories && RECO_DB.categories[catKey]
                    && RECO_DB.categories[catKey].products) || [])
