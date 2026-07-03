@@ -80,7 +80,7 @@ async function handleAnalyze(request, env) {
     return json({ error: "bad_request", message: "JSONが不正です" }, 400);
   }
 
-  let image = body.image || "";
+  let image = (body && typeof body.image === "string") ? body.image : "";
   let mime = "image/jpeg";
   const m = image.match(/^data:(image\/[a-zA-Z+]+);base64,(.*)$/);
   if (m) { mime = m[1]; image = m[2]; }

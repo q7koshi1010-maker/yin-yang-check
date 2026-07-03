@@ -33,7 +33,9 @@ res = await call('/api/analyze', { method: 'POST', body: JSON.stringify({}) });
 assert.equal(res.status, 400);
 assert.equal((await res.json()).error, 'no_image');
 
-// 6) 【現状仕様の固定】body が JSON の null だと例外になる（R9 で 400 no_image に修正予定）
-await assert.rejects(call('/api/analyze', { method: 'POST', body: 'null' }));
+// 6) body が JSON の null でも例外にせず 400 no_image を返す
+res = await call('/api/analyze', { method: 'POST', body: 'null' });
+assert.equal(res.status, 400);
+assert.equal((await res.json()).error, 'no_image');
 
 console.log('worker: ALL PASS');
