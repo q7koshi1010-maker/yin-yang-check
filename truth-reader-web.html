@@ -407,13 +407,13 @@ function hiddenNotes(data){
 }
 
 /* ====== 代替商品レコメンドのジャンル判定 ======
- * label は recommendations.json と scripts/build_helpers.mjs(CATEGORY_DEFS) の
- * 同名キーの label と一致させること（3か所同期）。keywords はアプリ側判定専用。 */
+ * keywords はアプリ側判定専用。表示ラベルは recommendations.json の categories[key].label を使う
+ * （ラベルの正は scripts/build_helpers.mjs の CATEGORY_DEFS → recommendations.json に流れる）。 */
 const RECO_CATEGORIES = {
-  ham:      { label:'ハム・ベーコン・ウインナー', keywords:['ハム','ベーコン','ウインナー','ソーセージ'] },
-  roe:      { label:'明太子・たらこ・魚卵',       keywords:['明太子','たらこ','数の子','いくら','魚卵','すじこ'] },
-  bread:    { label:'食パン・パン類',             keywords:['食パン','菓子パン','ロールパン','コッペパン','パン'] },
-  dressing: { label:'ドレッシング・調味料',       keywords:['ドレッシング','ぽん酢','ポン酢','たれ','タレ','つゆ','めんつゆ'] },
+  ham:      { keywords:['ハム','ベーコン','ウインナー','ソーセージ'] },
+  roe:      { keywords:['明太子','たらこ','数の子','いくら','魚卵','すじこ'] },
+  bread:    { keywords:['食パン','菓子パン','ロールパン','コッペパン','パン'] },
+  dressing: { keywords:['ドレッシング','ぽん酢','ポン酢','たれ','タレ','つゆ','めんつゆ'] },
 };
 // 商品名＋カテゴリにキーワードが含まれる最初のジャンルキーを返す（無ければ null）
 function matchRecoCategory(data){
@@ -544,7 +544,7 @@ function renderResult(data, imgSrc){
         <a class="rp-link" href="${esc(safeUrl(p.url))}" target="_blank" rel="noopener noreferrer">楽天で見る →</a>
       </div>`).join('');
     const tail = prods.length
-      ? `<div class="reco-prod-head">同じ${esc(RECO_CATEGORIES[catKey].label)}なら、この★5がおすすめ</div>
+      ? `<div class="reco-prod-head">同じ${esc(RECO_DB.categories[catKey].label)}なら、この★5がおすすめ</div>
          ${prodHtml}
          <div class="rp-note">※ リンクを押すと楽天の商品ページが開きます（外部サイト）。</div>`
       : `<div class="reco-note">🔜 具体的な商品（価格・購入先）の提案は近日公開予定です</div>`;
