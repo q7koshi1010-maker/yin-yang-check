@@ -36,6 +36,8 @@ await import(pathToFileURL(path.resolve('score-engine.js')).href);
 const SE = globalThis.ScoreEngine;
 
 const GEMINI_MODEL = 'gemini-2.5-flash';   // _worker.js の MODEL と合わせる
+// GEMINI_MODEL が廃止されて 404 になった場合の逃げ道（_worker.js の FALLBACK_MODEL と合わせる）
+const GEMINI_FALLBACK_MODEL = 'gemini-flash-latest';
 
 const args = process.argv.slice(2);
 const getOpt = (name) => { const i = args.indexOf(name); return i >= 0 ? args[i + 1] : null; };
@@ -93,7 +95,6 @@ JSONのみ出力:
 async function classifyFromCaption(caption) {
   const key = process.env.GEMINI_API_KEY;
   if (!key) throw new Error('GEMINI_API_KEY 未設定');
-  const url = `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent?key=${key}`;
   const body = {
     contents: [{ parts: [{ text: GEMINI_PROMPT + caption.slice(0, 6000) }] }],
     generationConfig: {
@@ -115,7 +116,12 @@ async function classifyFromCaption(caption) {
       },
     },
   };
-  const res = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body), signal: AbortSignal.timeout(30000) });
+  let res;
+  for (const model of [GEMINI_MODEL, GEMINI_FALLBACK_MODEL]) {
+    const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${key}`;
+    res = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body), signal: AbortSignal.timeout(30000) });
+    if (res.status !== 404) break;   // 404 = モデル廃止 → フォールバックで再試行
+  }
   if (!res.ok) throw new Error('Gemini failed ' + res.status);
   const j = await res.json();
   const text = j.candidates?.[0]?.content?.parts?.[0]?.text;

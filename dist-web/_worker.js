@@ -5,6 +5,8 @@
 //   設定: npx wrangler pages secret put GEMINI_API_KEY --project-name=truth-reader
 
 const MODEL = "gemini-2.5-flash";
+// MODEL が廃止されて 404 になった場合の逃げ道。常に最新の Flash を指す公式エイリアス。
+const FALLBACK_MODEL = "gemini-flash-latest";
 
 const PROMPT = `あなたは食品分析AI「Truth Reader」だよ。食品・飲料・調味料・サプリのパッケージ写真（主に裏面の「原材料名」「成分表示」）を読み取って、添加物をやさしく解説するんだ。LINEの友だちに教えるような、親しみやすくてフレンドリーな口調で話してね。でも内容は忖度なく正直に。安全性をことさら強調して甘く見せたりせず、リスクがあるものははっきり「気をつけたい」と伝えること。
 
@@ -102,17 +104,23 @@ async function handleAnalyze(request, env) {
     },
   };
 
-  const url = `https://generativelanguage.googleapis.com/v1beta/models/${MODEL}:generateContent?key=${env.GEMINI_API_KEY}`;
+  // env.GEMINI_MODEL があれば優先。404（モデル廃止・名前変更）のときだけ FALLBACK_MODEL で再試行する。
+  const models = [env.GEMINI_MODEL || MODEL];
+  if (!models.includes(FALLBACK_MODEL)) models.push(FALLBACK_MODEL);
 
   let gRes;
-  try {
-    gRes = await fetch(url, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(gReq),
-    });
-  } catch {
-    return json({ error: "network", message: "解析サーバーに接続できませんでした" }, 502);
+  for (const model of models) {
+    const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${env.GEMINI_API_KEY}`;
+    try {
+      gRes = await fetch(url, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(gReq),
+      });
+    } catch {
+      return json({ error: "network", message: "解析サーバーに接続できませんでした" }, 502);
+    }
+    if (gRes.status !== 404) break;
   }
 
   if (!gRes.ok) {
