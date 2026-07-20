@@ -344,11 +344,11 @@ function show(name){
 
 /* ====== 5段階スコア定義 ====== */
 const SCORE_DEF = {
-  5:{label:'安心',  col:'var(--s5)', msg:'これは安心して選んで大丈夫だよ😊'},
-  4:{label:'良好',  col:'var(--s4)', msg:'わりと優秀！ふだん使いにいい感じ'},
-  3:{label:'ふつう',col:'var(--s3)', msg:'まあまあかな。たまにならOKだよ'},
-  2:{label:'注意',  col:'var(--s2)', msg:'うーん、ちょっと気をつけたいね'},
-  1:{label:'要注意',col:'var(--s1)', msg:'これはできれば控えめにしたいところ！'},
+  5:{label:'安心',  col:'var(--s5)', msg:'これは安心して選んで大丈夫だよ'},
+  4:{label:'良好',  col:'var(--s4)', msg:'わりと優秀だね。ふだん使いにいいと思うよ'},
+  3:{label:'ふつう',col:'var(--s3)', msg:'まあまあだね。たまにならいいんじゃないかな'},
+  2:{label:'注意',  col:'var(--s2)', msg:'うーん、ここはちょっと気をつけておきたいね'},
+  1:{label:'要注意',col:'var(--s1)', msg:'これはできれば控えめにしておきたいね'},
 };
 const LVL_COL = {高:'var(--s1)', 中:'var(--s2)', 低:'var(--s4)'};
 
@@ -390,7 +390,7 @@ const HIDDEN_NOTES = [
   {
     keys:['カット野菜','カットサラダ','ミックスサラダ','千切りキャベツ','せん切り','カットフルーツ','カットレタス'],
     add:'次亜塩素酸ナトリウム（殺菌剤）',
-    text:'カット野菜やカットサラダは「次亜塩素酸ナトリウム」で殺菌・洗浄されることが多いんだ。水で流すので表示には出ないけど、気になる人は丸ごとの野菜を選んで自分で切るのがおすすめだよ。'
+    text:'カット野菜やカットサラダは「次亜塩素酸ナトリウム」で殺菌・洗浄されることが多いんだ。水で流すので表示には出ないけど、気になるなら丸ごとの野菜を選んで自分で切っておきたいね。'
   },
 ];
 // 商品名＋カテゴリにキーワードが含まれる注意文を返す
@@ -428,20 +428,20 @@ const SAMPLE = {
   additives:[
     {name:'亜硝酸Na', cat:'発色剤', level:'高',
      role:'お肉の色をきれいなピンクに保って、食中毒菌の繁殖も抑えてくれるんだ',
-     note:'お肉のアミンとくっつくと発がん性物質に変わることがある、って指摘されてるんだ。特に小さい子はとりすぎ注意だよ'},
+     note:'お肉のアミンとくっつくと発がん性物質に変わることがある、って指摘されてるんだ。特に小さい子は、とりすぎに気をつけておきたいね'},
     {name:'リン酸塩', cat:'結着剤', level:'中',
-     role:'お肉同士をくっつけて、ジューシーな食感に仕上げてくれるよ',
-     note:'とりすぎるとカルシウムの吸収を邪魔しちゃうことがあるんだ。育ちざかりの子は特に気にしたいところ'},
+     role:'お肉同士をくっつけて、ジューシーな食感に仕上げてくれるんだ',
+     note:'とりすぎるとカルシウムの吸収を邪魔しちゃうことがあるんだ。育ちざかりの子は、特に気にしておきたいね'},
     {name:'ソルビン酸K', cat:'保存料', level:'中',
      role:'カビや菌の繁殖をおさえて、日持ちをよくしてくれるんだ',
-     note:'決められた量なら大丈夫とされてるけど、ほかの添加物との組み合わせは気にする声もあるよ'},
+     note:'決められた量なら大丈夫とされてるけど、ほかの添加物との組み合わせを気にする声もあるんだよ'},
     {name:'調味料(アミノ酸等)', cat:'うま味調味料', level:'低',
-     role:'うま味を足して、味をととのえてくれるよ',
-     note:'広く使われてて、ふつうの量なら心配は少なめ。たまに敏感に反応する人もいるんだ'},
+     role:'うま味を足して、味をととのえてくれるんだ',
+     note:'広く使われてて、ふつうの量なら心配は少なめだね。たまに敏感に反応する人もいるんだ'},
   ],
   recommend:{
     altType:'無塩せきロースハム',
-    reason:'発色剤（亜硝酸Na）やリン酸塩を避けられます',
+    reason:'発色剤（亜硝酸Na）やリン酸塩を避けられるんだ',
   },
 };
 
@@ -467,11 +467,11 @@ function renderResult(data, imgSrc){
 
   if(sc.adult === sc.child){
     document.getElementById('sVerdict').textContent = cDef.msg;
-    document.getElementById('sVerdictSub').textContent = '大人も子どもも同じ評価だよ。';
+    document.getElementById('sVerdictSub').textContent = '大人も子どもも同じ評価だね。';
   } else {
     document.getElementById('sVerdict').textContent = cDef.msg + '（子ども目線）';
     document.getElementById('sVerdictSub').textContent =
-      `大人なら「${aDef.label}」、子どもには「${cDef.label}」。小さい子ほど添加物の影響を受けやすいから、お子さんがよく食べるなら子ども基準で選ぶと安心だよ😊`;
+      `大人なら「${aDef.label}」、子どもには「${cDef.label}」。小さい子ほど添加物の影響を受けやすいからね。お子さんがよく食べるなら、子ども基準で選んでおきたいね。`;
   }
 
   // 一発★1（FORCE_ONE）の理由バナー
@@ -480,7 +480,7 @@ function renderResult(data, imgSrc){
   if(hits.length){
     forceBox.innerHTML =
       `<div class="force-box">
-        <div class="force-h">⚠️ これは一発で「要注意（★1）」だよ</div>
+        <div class="force-h">⚠️ これは一発で「要注意（★1）」だね</div>
         ${hits.map(h=>`<div class="force-item"><span class="nm">${esc(h.name)}</span>：${esc(h.why)}</div>`).join('')}
       </div>`;
   } else {
@@ -537,7 +537,7 @@ function renderResult(data, imgSrc){
     const tail = prods.length
       ? `<div class="reco-prod-head">同じ${esc(RECO_DB.categories[catKey].label)}なら、この★5がおすすめ</div>
          ${prodHtml}
-         <div class="rp-note">※ リンクを押すと楽天の商品ページが開きます（外部サイト）。</div>`
+         <div class="rp-note">ここで紹介する商品は広告じゃないんだ。おすすめしても私たちにお金が入る仕組みはないから、安心して選んでね。<br>※「楽天で見る」を押すと楽天の商品ページ（外部サイト）が開くよ。</div>`
       : `<div class="reco-note">🔜 具体的な商品（価格・購入先）の提案は近日公開予定です</div>`;
     recoBox.innerHTML = `
       <div class="reco">
