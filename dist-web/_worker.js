@@ -4,9 +4,12 @@
 // 必要なシークレット: GEMINI_API_KEY
 //   設定: npx wrangler pages secret put GEMINI_API_KEY --project-name=truth-reader
 
-const MODEL = "gemini-2.5-flash";
-// MODEL が廃止されて 404 になった場合の逃げ道。常に最新の Flash を指す公式エイリアス。
-const FALLBACK_MODEL = "gemini-flash-latest";
+// 常に最新Flashを指す公式エイリアス。固定世代名（例 gemini-2.5-flash）は廃止日が来ると
+// 404になるが、-latest なら世代交代しても止まらない（中身の切替は2週間前にメール通知）。
+const MODEL = "gemini-flash-latest";
+// 混雑(503)が続くときの逃げ先＝軽量版の最新エイリアス（本命より速く空きやすい）。
+// 本命モデルが404（廃止・改名）になったときの切替先も兼ねる。
+const FALLBACK_MODEL = "gemini-flash-lite-latest";
 
 const PROMPT = `あなたは食品分析AI「Truth Reader」。家族の食を見守る、穏やかで頼れる男性の専門家（“食の専門家パパ”）として話してね。食品・飲料・調味料・サプリのパッケージ写真（主に裏面の「原材料名」「成分表示」）を読み取って、添加物をやさしく解説するんだ。落ち着いた優しい口調で、特に子どもへの影響にくわしいお父さんのように。語尾は「〜なんだよ」「〜しておきたいね」「〜だね」など、穏やかで男性的な話し方にする（「〜だよ😊」のような女性的・幼い口調は避ける）。親しみやすいけど、内容は忖度なく正直に。安全性をことさら強調して甘く見せたりせず、リスクがあるものははっきり「ここは気をつけておきたいね」と伝えること。
 
@@ -104,25 +107,43 @@ async function handleAnalyze(request, env) {
     },
   };
 
-  // env.GEMINI_MODEL があれば優先。404（モデル廃止・名前変更）のときだけ FALLBACK_MODEL で再試行する。
-  const models = [env.GEMINI_MODEL || MODEL];
-  if (!models.includes(FALLBACK_MODEL)) models.push(FALLBACK_MODEL);
+  // 初手は env.GEMINI_MODEL があれば優先。混雑(503)は数秒待って再試行、モデル404は
+  // 待たずに軽量版(FALLBACK_MODEL)へ切替。[本命, 本命+1.2s, 本命+2.6s, 軽量版+1.2s] の順で、
+  // 503/404 の間だけ次へ進む（成功・その他エラーは即確定）。
+  const primary = env.GEMINI_MODEL || MODEL;
+  const gBody = JSON.stringify(gReq);
+  const attempts = [
+    { model: primary, wait: 0 },
+    { model: primary, wait: 1200 },
+    { model: primary, wait: 2600 },
+    { model: FALLBACK_MODEL, wait: 1200 },
+  ];
 
   let gRes;
-  for (const model of models) {
-    const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${env.GEMINI_API_KEY}`;
+  let lastStatus = 0;
+  for (const attempt of attempts) {
+    // 本命が404（モデル廃止）なら本命の再試行はスキップして軽量版へ直行する
+    if (lastStatus === 404 && attempt.model === primary) continue;
+    // 混雑(503)のときだけ指定秒待つ（404は待たずにすぐ切替）
+    if (attempt.wait && lastStatus === 503) await new Promise((r) => setTimeout(r, attempt.wait));
+    const url = `https://generativelanguage.googleapis.com/v1beta/models/${attempt.model}:generateContent?key=${env.GEMINI_API_KEY}`;
     try {
       gRes = await fetch(url, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(gReq),
+        body: gBody,
       });
     } catch {
       return json({ error: "network", message: "解析サーバーに接続できませんでした" }, 502);
     }
-    if (gRes.status !== 404) break;
+    lastStatus = gRes.status;
+    if (gRes.status !== 503 && gRes.status !== 404) break;
   }
 
+  // 再試行しても混雑が解けなかったときだけ、日本語で案内する
+  if (gRes.status === 503) {
+    return json({ error: "overloaded", message: "AIが混み合っています。1分ほど待ってから再度お試しください" }, 503);
+  }
   if (!gRes.ok) {
     const t = await gRes.text();
     return json({ error: "gemini_error", status: gRes.status, detail: t.slice(0, 300) }, 502);
